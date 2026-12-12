@@ -81,3 +81,8 @@ form .big { margin-top: 12px; }
 #molly-preview .big { margin-top: 14px; }
 #start { margin-top: 24px; }
 h3 { margin-top: 28px; }
+
+.older { display: flex; gap: 10px; align-items: flex-start; background: var(--bg2); border-radius: 14px; padding: 12px 14px; margin: 4px 0 8px; font-size: 14px; color: var(--soft); cursor: pointer; }
+.older input { margin-top: 3px; accent-color: var(--amber); width: 18px; height: 18px; flex: none; }
+.older b { color: var(--paper); }
+.counts .reading { grid-column: 1 / -1; color: var(--soft); font-size: 14px; padding: 12px 0; }

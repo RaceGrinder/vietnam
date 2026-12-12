@@ -21,7 +21,7 @@
   </ul>
   <div class="stack">
     <button class="big" data-go="molly"><span>Today's video for Molly</span><small>One minute. Just for her.</small></button>
-    <button class="big" data-go="upload"><span>Upload photos &amp; check in</span><small>SD card and camera roll → the trip page</small></button>
+    <button class="big" data-go="upload"><span>Upload today &amp; check in</span><small>Today's photos from the SD card and phone</small></button>
     <button class="big ghost" id="checkin-only"><span>Just check in</span><small>Post my location, no photos</small></button>
     <button class="big ghost" data-go="net"><span>Wi-Fi &amp; eSIM</span><small>Get online</small></button>
   </div>
@@ -47,23 +47,25 @@
 <section id="v-upload" class="view" hidden>
   <button class="back" data-go="home">‹ Back</button>
   <h2>Upload photos</h2>
+  <p class="muted small">Select everything. Roadbook keeps only what you shot <b>today</b> (since midnight) and skips anything already uploaded.</p>
   <div class="two">
-    <label class="big file"><span>Add from SD card</span><small>Files › card › DCIM</small>
+    <label class="big file"><span>SD card</span><small>Open DCIM › 100OLYMP, select all</small>
       <input id="card-files" type="file" multiple accept=".jpg,.jpeg,.JPG,.JPEG,.avi,.AVI,.orf,.ORF,.mov,.MOV,.mp4">
     </label>
-    <label class="big file"><span>Add from camera roll</span><small>Photos you took on the phone</small>
+    <label class="big file"><span>Phone camera roll</span><small>Swipe across today's photos</small>
       <input id="roll-files" type="file" multiple accept="image/*,video/*">
     </label>
   </div>
   <details class="help">
-    <summary>How to pick a whole card</summary>
+    <summary>How to select a lot at once</summary>
     <ol class="steps small">
-      <li>Tap <b>Add from SD card</b>, then <b>Browse</b>, then the card under Locations (often “NO NAME”). Open <b>DCIM › 100OLYMP</b>.</li>
-      <li>Tap <b>Select</b> (or ••• then Select). Drag one finger down the circles to select many at once, then tap <b>Open</b>.</li>
-      <li>Safari copies files onto the phone first, so you need that much free space. On a heavy video day, do photos first and videos in a second round.</li>
+      <li><b>SD card:</b> Browse › the card (often “NO NAME”) › DCIM › 100OLYMP. Tap <b>Select</b> (or ••• › Select), drag one finger down the circles, then tap <b>Open</b>.</li>
+      <li><b>Camera roll:</b> in the photo picker, drag your finger across today's photos to select them in one swipe, then tap <b>Add</b>.</li>
+      <li>Safari copies files to the phone first, so you need that much free space. On a heavy video day, do photos first and videos in a second round.</li>
     </ol>
   </details>
   <dl class="counts" id="counts"></dl>
+  <label class="older" id="older-wrap" hidden><input type="checkbox" id="include-older"> <span><b>Also upload older files.</b> <span id="older-count"></span></span></label>
   <p id="skipped" class="muted small"></p>
   <button class="link" id="clear-picked" hidden>Clear selection</button>
   <label class="field">Note for the trip page <small>(optional)</small>

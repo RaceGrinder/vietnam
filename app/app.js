@@ -292,7 +292,7 @@
     const head = new TextDecoder("latin1").decode(await file.slice(0, 65536).arrayBuffer());
     const m = head.match(/(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
     if (!m) return new Date(file.lastModified);
-    return new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}+07:00`);
+    return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);   // camera clock = local time
   }
 
   // XZ-1 AVI: length from the 'avih' header, thumbnail = first JPEG frame.
@@ -377,9 +377,19 @@
   let picked = [];                 // [{file, kind, key, source}]
   let skippedCount = 0;
 
-  function addFiles(list, source) {
+  // When a file was taken: EXIF for photos, file date for videos. "Today" = since midnight, phone's local time.
+  async function takenAt(file, kind) {
+    try { if (kind === "photo") return await photoDate(file); } catch {}
+    return new Date(file.lastModified);
+  }
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const toSend = () => picked.filter((x) => x.today || $("#include-older").checked);
+
+  async function addFiles(list, source) {
     const ledger = new Set(store.get("ledger", []));
     const have = new Set(picked.map((x) => x.key));
+    const now = new Date();
+    $("#counts").innerHTML = `<div class="reading">Reading dates…</div>`;
     for (const file of list) {
       const kind = kindOf(file);
       if (!kind) continue;
@@ -387,23 +397,31 @@
       if (ledger.has(key)) { skippedCount++; continue; }
       if (have.has(key)) continue;
       have.add(key);
-      picked.push({ file, kind, key, source });
+      const taken = await takenAt(file, kind);
+      picked.push({ file, kind, key, source, taken, today: sameDay(taken, now) });
     }
     renderPicked();
   }
-  $("#card-files").addEventListener("change", (e) => { addFiles(e.target.files, "card"); e.target.value = ""; });
-  $("#roll-files").addEventListener("change", (e) => { addFiles(e.target.files, "roll"); e.target.value = ""; });
-  $("#clear-picked").addEventListener("click", () => { picked = []; skippedCount = 0; renderPicked(); });
+  $("#card-files").addEventListener("change", async (e) => { const f = [...e.target.files]; e.target.value = ""; await addFiles(f, "card"); });
+  $("#roll-files").addEventListener("change", async (e) => { const f = [...e.target.files]; e.target.value = ""; await addFiles(f, "roll"); });
+  $("#include-older").addEventListener("change", () => renderPicked());
+  $("#clear-picked").addEventListener("click", () => { picked = []; skippedCount = 0; $("#include-older").checked = false; renderPicked(); });
 
   function renderPicked() {
-    const n = (k) => picked.filter((x) => x.kind === k).length;
-    const total = picked.reduce((s, x) => s + x.file.size, 0);
-    $("#counts").innerHTML = `<div><dt>Photos</dt><dd>${n("photo")}</dd></div><div><dt>Videos</dt><dd>${n("video")}</dd></div><div><dt>Size</dt><dd>${gb(total)}</dd></div>`;
-    $("#skipped").textContent = skippedCount ? `${skippedCount} file${skippedCount > 1 ? "s were" : " was"} already uploaded before and will be skipped.` : "";
+    const send = toSend();
+    const n = (k) => send.filter((x) => x.kind === k).length;
+    const total = send.reduce((s, x) => s + x.file.size, 0);
+    const older = picked.filter((x) => !x.today).length;
+    const label = $("#include-older").checked ? "" : " today";
+    $("#counts").innerHTML = `<div><dt>Photos${label}</dt><dd>${n("photo")}</dd></div><div><dt>Videos${label}</dt><dd>${n("video")}</dd></div><div><dt>Size</dt><dd>${gb(total)}</dd></div>`;
+    $("#older-wrap").hidden = !older;
+    $("#older-count").textContent = `${older} file${older === 1 ? " is" : "s are"} from before today and not uploaded yet`;
+    $("#skipped").textContent = skippedCount ? `${skippedCount} already in Drive, skipped.` : "";
     $("#clear-picked").hidden = !picked.length;
-    $("#start").disabled = !picked.length;
+    $("#start").disabled = !send.length;
     const minutes = (total * 8) / 10e6 / 60;
-    $("#eta").textContent = !picked.length ? "Add some photos first"
+    $("#eta").textContent = !picked.length ? "Add photos first"
+      : !send.length ? "Nothing from today. Tick the box above to send the older ones"
       : `${n("video") ? "Videos stay private in Drive. " : ""}` +
         (minutes < 2 ? "About a minute on decent Wi-Fi" : minutes < 90 ? `About ${Math.round(minutes)} min on decent Wi-Fi` : `About ${(minutes / 60).toFixed(1)} hours on decent Wi-Fi`);
   }
@@ -478,8 +496,9 @@
 
   function startUpload(note) {
     if (!configured()) { show("setup"); $("#setup-msg").textContent = "Fill this in first."; return; }
-    const tokenP = picked.length ? getToken() : Promise.resolve(null);   // must start inside the tap (Google popup)
-    beginRun(picked.length ? "Signing in to Google…" : "Getting a GPS fix…");
+    const sending = toSend();
+    const tokenP = sending.length ? getToken() : Promise.resolve(null);   // must start inside the tap (Google popup)
+    beginRun(sending.length ? "Signing in to Google…" : "Getting a GPS fix…");
     uploadRun(tokenP, note).catch((e) => {
       log("✗ " + e.message, "bad");
       endRun("Didn't finish", picked.some((x) => x.source === "card") ? { bad: true, html: "<b>Don't format the card yet.</b>Run the upload again. Finished files are skipped and interrupted ones resume." } : null);
@@ -489,7 +508,8 @@
   async function uploadRun(tokenP, note) {
     const locP = locate();
     await tokenP;
-    const files = [...picked.filter((x) => x.kind === "photo"), ...picked.filter((x) => x.kind !== "photo")];
+    const sending = toSend();
+    const files = [...sending.filter((x) => x.kind === "photo"), ...sending.filter((x) => x.kind !== "photo")];
 
     if (files.length) {
       progress("Preparing Drive…", 0, 1);
@@ -525,12 +545,15 @@
     if (files.length) store.set("last", { time: new Date().toISOString(), place, photos: photos.length });
     log(`Done: ${photos.length} photo${photos.length === 1 ? "" : "s"}${failed ? `, ${failed} failed` : ""}.`, failed ? "bad" : "good");
 
-    const fromCard = files.some((x) => x.source === "card");
+    const fromCard = picked.some((x) => x.source === "card");
+    const leftOnCard = picked.filter((x) => x.source === "card" && !x.done).length;
     picked = picked.filter((x) => !x.done); skippedCount = 0;
     $("#note").value = "";
-    endRun(failed ? "Finished with problems" : "All done", !fromCard ? null : failed
-      ? { bad: true, html: "<b>Don't format the card yet.</b>Some files didn't make it. Run the upload again. Finished files are skipped and interrupted ones resume." }
-      : { html: "<b>✓ Safe to clear the card.</b>Every file from the card is in Drive and its checksum matches. On the camera, use <b>Format</b> in the setup (wrench) menu." });
+    let box = null;
+    if (fromCard && failed) box = { bad: true, html: "<b>Don't format the card yet.</b>Some files didn't make it. Run the upload again. Finished files are skipped and interrupted ones resume." };
+    else if (fromCard && leftOnCard) box = { bad: true, html: `<b>Don't format the card yet.</b>${leftOnCard} older file${leftOnCard === 1 ? " is" : "s are"} still only on the card. Pick the card again, tick <b>Also upload older files</b>, and upload before formatting.` };
+    else if (fromCard) box = { html: "<b>✓ Safe to clear the card.</b>Every file on the card is in Drive and its checksum matches. On the camera, use <b>Format</b> in the setup (wrench) menu." };
+    endRun(failed ? "Finished with problems" : "All done", box);
   }
 
   async function publishTrip(photos, loc, place, note) {
