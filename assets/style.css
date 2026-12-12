@@ -54,6 +54,8 @@ button { font: inherit; color: inherit; }
 
 /* map markers */
 .leaflet-container { background: #1a1c1e; font-family: var(--sans); }
+/* dark map from the standard OSM tiles; markers aren't in this pane so they keep their colors */
+.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55); }
 .leaflet-control-attribution { background: rgba(14, 15, 16, .7) !important; color: var(--dim) !important; }
 .leaflet-control-attribution a { color: var(--dim) !important; }
 .leaflet-control-zoom a { background: var(--panel) !important; color: var(--text) !important; border-color: var(--line) !important; }
