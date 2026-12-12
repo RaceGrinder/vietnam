@@ -1,0 +1,616 @@
+// Roadbook uploader: a web page that runs in Safari on the locked-down iPhone.
+//
+// Flow: pick files from the SD card → check in location → upload to Google Drive
+// (resumable, 8 MB chunks, MD5 verified) → update data/trip.json on GitHub
+// (and the encrypted data/molly.enc.json) → tell you it's safe to format the card.
+(() => {
+  "use strict";
+
+  // ---------- config & storage ----------
+  const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+  const CHUNK = 8 * 1024 * 1024;                 // multiple of 256 KB, as Drive requires
+  const TZ = "Asia/Ho_Chi_Minh";
+  const KDF_ITER = 250000;
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("rb." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("rb." + k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem("rb." + k); } catch {} },
+  };
+  const DEFAULTS = { clientId: "", folder: "Vietnam Trip", ghOwner: "", ghRepo: "", ghBranch: "main", ghToken: "", mollyPw: "" };
+  let cfg = { ...DEFAULTS, ...store.get("cfg", {}) };
+
+  const $ = (s) => document.querySelector(s);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const gb = (n) => n < 1e9 ? `${Math.max(1, Math.round(n / 1e6))} MB` : `${(n / 1e9).toFixed(1)} GB`;
+  const fileKey = (f) => `${f.name}|${f.size}`;
+  const kindOf = (f) => {
+    if (f.type.startsWith("image/") && !/\.orf$/i.test(f.name)) return "photo";
+    if (f.type.startsWith("video/")) return "video";
+    const ext = f.name.split(".").pop().toLowerCase();
+    if (ext === "jpg" || ext === "jpeg") return "photo";
+    if (ext === "orf") return "raw";
+    if (["avi", "mov", "mp4"].includes(ext)) return "video";
+    return null;
+  };
+  const mimeOf = (f) => f.type || ({ jpg: "image/jpeg", jpeg: "image/jpeg", orf: "image/x-olympus-orf", avi: "video/x-msvideo",
+    mov: "video/quicktime", mp4: "video/mp4" }[f.name.split(".").pop().toLowerCase()]) || "application/octet-stream";
+
+  // ---------- navigation ----------
+  function show(id) {
+    document.querySelectorAll(".view").forEach((v) => (v.hidden = v.id !== "v-" + id));
+    window.scrollTo(0, 0);
+    if (id === "home") renderHome();
+    if (id === "setup") fillSetup();
+    if (id === "net") runChecks();
+    if (id === "upload") renderPicked();
+  }
+  document.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) { e.preventDefault(); show(go.dataset.go); }
+  });
+
+  const todayVN = () => new Date().toLocaleDateString("en-CA", { timeZone: TZ });
+  function renderHome() {
+    const last = store.get("last");
+    $("#st-last").textContent = last
+      ? `Last upload ${new Date(last.time).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` +
+        (last.place ? ` · ${last.place}` : "") + ` · ${last.photos} photo${last.photos === 1 ? "" : "s"}`
+      : "No uploads yet";
+    const sent = store.get("mollyDay") === todayVN();
+    $("#st-molly").textContent = sent ? "✓ Molly's video sent today" : "○ No video for Molly yet today";
+    $("#st-molly").className = sent ? "good" : "todo";
+    if (!configured()) { $("#st-last").textContent = "Finish Setup first (bottom of this screen)."; $("#st-last").className = "todo"; }
+    quickNet();
+  }
+  const configured = () => !!(cfg.clientId && cfg.ghOwner && cfg.ghRepo && cfg.ghToken && cfg.mollyPw.length >= 6);
+
+  // ---------- setup ----------
+  function fillSetup() {
+    const f = $("#setup-form");
+    for (const k of Object.keys(DEFAULTS)) if (f.elements[k]) f.elements[k].value = cfg[k] || "";
+  }
+  $("#setup-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target;
+    for (const k of Object.keys(DEFAULTS)) if (f.elements[k]) cfg[k] = f.elements[k].value.trim();
+    if (!cfg.ghBranch) cfg.ghBranch = "main";
+    if (!cfg.folder) cfg.folder = "Vietnam Trip";
+    store.set("cfg", cfg);
+    $("#setup-msg").textContent = configured() ? "Saved ✓" : "Saved, but something's still missing.";
+  });
+  $("#test-github").addEventListener("click", async () => {
+    $("#setup-form").requestSubmit();
+    try {
+      await gh.get("data/trip.json");
+      $("#setup-msg").textContent = "GitHub ✓ can read data/trip.json";
+    } catch (e) { $("#setup-msg").textContent = "GitHub ✗ " + e.message; }
+  });
+
+  // ---------- Google sign-in (popup; must start from a tap) ----------
+  let token = null, tokenExp = 0;
+  function getToken() {
+    return new Promise((resolve, reject) => {
+      if (token && Date.now() < tokenExp - 120000) return resolve(token);
+      if (!window.google?.accounts?.oauth2) return reject(new Error("Google sign-in didn't load. Check Wi-Fi and reload."));
+      const client = google.accounts.oauth2.initTokenClient({
+        client_id: cfg.clientId,
+        scope: DRIVE_SCOPE,
+        callback: (r) => {
+          if (r.error) return reject(new Error("Google: " + r.error));
+          token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000;
+          resolve(token);
+        },
+        error_callback: (e) => reject(new Error("Google sign-in " + (e?.type || "failed"))),
+      });
+      client.requestAccessToken({ prompt: "" });
+    });
+  }
+
+  // ---------- Drive ----------
+  const drive = {
+    async api(method, url, body) {
+      const r = await fetch(url, {
+        method,
+        headers: { Authorization: "Bearer " + token, ...(body ? { "Content-Type": "application/json" } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (!r.ok) throw new Error(`Drive ${r.status}: ${(await r.text()).slice(0, 160)}`);
+      return r.json();
+    },
+
+    // Folder shared "anyone with the link" → every file inside is viewable by link too,
+    // so photos and Molly's clips need no per-file sharing call.
+    async folder(name, parent, shareByLink) {
+      const key = `folder:${parent || "root"}:${name}`;
+      const cached = store.get(key);
+      if (cached) return cached;
+      const q = `mimeType='application/vnd.google-apps.folder' and trashed=false and name='${name.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}' and '${parent || "root"}' in parents`;
+      const list = await drive.api("GET", "https://www.googleapis.com/drive/v3/files?fields=files(id)&q=" + encodeURIComponent(q));
+      let id = list.files?.[0]?.id;
+      if (!id) {
+        id = (await drive.api("POST", "https://www.googleapis.com/drive/v3/files?fields=id",
+          { name, mimeType: "application/vnd.google-apps.folder", parents: [parent || "root"] })).id;
+      }
+      if (shareByLink) {
+        await drive.api("POST", `https://www.googleapis.com/drive/v3/files/${id}/permissions?fields=id`, { role: "reader", type: "anyone" });
+      }
+      store.set(key, id);
+      return id;
+    },
+
+    // Opening an upload session needs the Google token; sending the bytes afterwards doesn't.
+    // So we open every session up front, and long uploads survive the 1-hour token expiry.
+    async startSession(file, name, parent) {
+      const r = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,md5Checksum,size", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json; charset=UTF-8",
+          "X-Upload-Content-Type": mimeOf(file),
+          "X-Upload-Content-Length": String(file.size),
+        },
+        body: JSON.stringify({ name, parents: [parent] }),
+      });
+      const loc = r.headers.get("Location");
+      if (!r.ok || !loc) throw new Error(`Drive couldn't start upload (${r.status})`);
+      return loc;
+    },
+
+    // Ask Drive how much of the file it has.
+    async status(session, size) {
+      const r = await fetch(session, { method: "PUT", headers: { "Content-Range": `bytes */${size}` } });
+      if (r.status === 200 || r.status === 201) return { done: await r.json() };
+      if (r.status === 308) return { offset: rangeEnd(r) ?? 0 };
+      return { gone: true };
+    },
+  };
+  function rangeEnd(r) {
+    const rg = r.headers.get("Range");                 // "bytes=0-8388607"
+    if (!rg) return null;
+    const n = parseInt(rg.split("-").pop(), 10);
+    return Number.isFinite(n) ? n + 1 : null;
+  }
+
+  async function hashInto(spark, file, from, to) {
+    for (let p = from; p < to; p += CHUNK) spark.append(await file.slice(p, Math.min(p + CHUNK, to)).arrayBuffer());
+  }
+
+  // Uploads one file through its (already opened) session. Resumes after dropped Wi-Fi.
+  // Returns { file: DriveFile, md5: localMD5 }.
+  async function sendFile(file, session, onBytes) {
+    let spark = new SparkMD5.ArrayBuffer();
+    let offset = 0;
+    let st = await drive.status(session, file.size).catch(() => ({ offset: 0 }));
+    if (st.gone) throw Object.assign(new Error("upload session expired"), { expired: true });
+    if (st.done) { await hashInto(spark, file, 0, file.size); onBytes(file.size); return { file: st.done, md5: spark.end() }; }
+    offset = st.offset || 0;
+    await hashInto(spark, file, 0, offset);
+    onBytes(offset);
+
+    let retries = 0;
+    while (offset < file.size) {
+      const end = Math.min(offset + CHUNK, file.size);
+      const buf = await file.slice(offset, end).arrayBuffer();
+      let r;
+      try {
+        r = await fetch(session, { method: "PUT", headers: { "Content-Range": `bytes ${offset}-${end - 1}/${file.size}` }, body: buf });
+        if (r.status >= 500 || r.status === 429) throw new TypeError("server busy");
+      } catch (e) {
+        // Network dropped (fetch throws TypeError). Back off, ask Drive where we are, carry on.
+        if (!(e instanceof TypeError)) throw e;
+        if (++retries > 10) throw new Error("Wi-Fi kept dropping. Run the upload again to resume.");
+        log(`Connection hiccup on ${file.name}, retrying (${retries})…`);
+        await sleep(Math.min(60, 2 ** retries) * 1000);
+        st = await drive.status(session, file.size).catch(() => ({ offset }));
+        if (st.gone) throw Object.assign(new Error("upload session expired"), { expired: true });
+        if (st.done) { await hashInto(spark, file, offset, file.size); onBytes(file.size); return { file: st.done, md5: spark.end() }; }
+        if (st.offset !== offset) { spark = new SparkMD5.ArrayBuffer(); await hashInto(spark, file, 0, st.offset); offset = st.offset; }
+        continue;
+      }
+      if (r.status === 308) {
+        const next = rangeEnd(r) ?? end;
+        spark.append(next === end ? buf : buf.slice(0, next - offset));
+        offset = next;
+        retries = 0;
+        onBytes(offset);
+      } else if (r.ok) {
+        spark.append(buf);
+        onBytes(file.size);
+        return { file: await r.json(), md5: spark.end() };
+      } else if (r.status === 404 || r.status === 410) {
+        throw Object.assign(new Error("upload session expired"), { expired: true });
+      } else {
+        throw new Error(`Drive ${r.status}: ${(await r.text()).slice(0, 160)}`);
+      }
+    }
+    // zero-byte edge case
+    const fin = await drive.status(session, file.size);
+    if (fin.done) return { file: fin.done, md5: spark.end() };
+    throw new Error("Upload didn't finish");
+  }
+
+  // ---------- GitHub (publishes the site's data files) ----------
+  const gh = {
+    url: (path) => `https://api.github.com/repos/${encodeURIComponent(cfg.ghOwner)}/${encodeURIComponent(cfg.ghRepo)}/contents/${path}`,
+    headers: () => ({ Authorization: "Bearer " + cfg.ghToken, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }),
+    async get(path) {
+      const r = await fetch(gh.url(path) + `?ref=${encodeURIComponent(cfg.ghBranch)}&t=${Date.now()}`, { headers: gh.headers(), cache: "no-store" });
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 160)}`);
+      const j = await r.json();
+      return { text: b64ToText(j.content || ""), sha: j.sha };
+    },
+    async update(path, message, transform) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const cur = await gh.get(path);
+        const next = await transform(cur ? cur.text : null);
+        const r = await fetch(gh.url(path), {
+          method: "PUT",
+          headers: { ...gh.headers(), "Content-Type": "application/json" },
+          body: JSON.stringify({ message, content: textToB64(next), branch: cfg.ghBranch, ...(cur ? { sha: cur.sha } : {}) }),
+        });
+        if (r.ok) return;
+        if ((r.status === 409 || r.status === 422) && attempt < 2) continue;
+        throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 160)}`);
+      }
+    },
+  };
+  function textToB64(s) {
+    const bytes = new TextEncoder().encode(s);
+    let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function b64ToText(b) { return new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, "")), (c) => c.charCodeAt(0))); }
+  const bytesToB64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const b64ToBytes = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+
+  // ---------- Molly's feed encryption (same format as molly/index.html and tools/molly_feed.py) ----------
+  async function kdf(password, salt, iter) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" }, base,
+      { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function seal(obj, password) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await kdf(password, salt, KDF_ITER),
+      new TextEncoder().encode(JSON.stringify(obj))));
+    const data = new Uint8Array(12 + ct.length); data.set(iv); data.set(ct, 12);
+    return JSON.stringify({ v: 1, kdf: "PBKDF2-SHA256", iter: KDF_ITER, salt: bytesToB64(salt), data: bytesToB64(data) }, null, 2);
+  }
+  async function open_(envText, password) {
+    const env = JSON.parse(envText), data = b64ToBytes(env.data);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.slice(0, 12) }, await kdf(password, b64ToBytes(env.salt), env.iter), data.slice(12));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  window.RoadbookCrypto = { seal, open: open_ };   // for tests
+
+  // ---------- reading camera files ----------
+  // Photo time from EXIF (first "YYYY:MM:DD HH:MM:SS" in the header). Set the camera clock to Vietnam time.
+  async function photoDate(file) {
+    const head = new TextDecoder("latin1").decode(await file.slice(0, 65536).arrayBuffer());
+    const m = head.match(/(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+    if (!m) return new Date(file.lastModified);
+    return new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}+07:00`);
+  }
+
+  // XZ-1 AVI: length from the 'avih' header, thumbnail = first JPEG frame.
+  async function probeVideo(file) {
+    const u8 = new Uint8Array(await file.slice(0, 6_000_000).arrayBuffer());
+    const find = (needle, from = 0) => {
+      outer: for (let i = from; i <= u8.length - needle.length; i++) {
+        for (let j = 0; j < needle.length; j++) if (u8[i + j] !== needle[j]) continue outer;
+        return i;
+      }
+      return -1;
+    };
+    const le32 = (i) => (u8[i] | (u8[i + 1] << 8) | (u8[i + 2] << 16) | (u8[i + 3] << 24)) >>> 0;
+    let duration = null, thumb = null;
+    const avih = find([0x61, 0x76, 0x69, 0x68]);
+    if (avih >= 0 && avih + 28 <= u8.length) {
+      const us = le32(avih + 8), frames = le32(avih + 24);
+      if (us && frames) duration = (us * frames) / 1e6;
+    }
+    const movi = find([0x6d, 0x6f, 0x76, 0x69]);
+    const soi = find([0xff, 0xd8, 0xff], Math.max(0, movi));
+    if (soi >= 0) {
+      const eoi = find([0xff, 0xd9], soi + 3);
+      if (eoi > soi) thumb = URL.createObjectURL(new Blob([u8.slice(soi, eoi + 2)], { type: "image/jpeg" }));
+    }
+    return { duration, thumb };
+  }
+
+  // ---------- location ----------
+  function locate(timeout = 45000) {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve(null);
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
+        () => resolve(null),
+        { enableHighAccuracy: true, timeout, maximumAge: 10 * 60 * 1000 });
+    });
+  }
+  async function placeName(loc) {
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=vi,en&lat=${loc.lat}&lon=${loc.lon}`);
+      const a = (await r.json()).address || {};
+      const parts = [a.city || a.town || a.village || a.suburb || a.county, a.state || a.province].filter(Boolean);
+      return [...new Set(parts)].join(", ") || a.country || null;
+    } catch { return null; }
+  }
+
+  // ---------- connection ----------
+  async function reach(url, opts = {}) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+    const t0 = performance.now();
+    try { await fetch(url, { mode: "no-cors", cache: "no-store", signal: ctl.signal, ...opts }); return Math.round(performance.now() - t0); }
+    catch { return null; } finally { clearTimeout(t); }
+  }
+  async function quickNet() {
+    const el = $("#st-net");
+    if (!navigator.onLine) { el.textContent = "✗ Offline. Tap Wi-Fi & eSIM below"; el.className = "bad"; return; }
+    const ms = await reach("https://www.googleapis.com/generate_204");
+    el.textContent = ms == null ? "✗ No internet. Tap Wi-Fi & eSIM below" : "✓ Online";
+    el.className = ms == null ? "bad" : "good";
+  }
+  async function runChecks() {
+    const box = $("#checks");
+    const items = [
+      ["Connected to a network", async () => navigator.onLine],
+      ["Internet works (not stuck on a Wi-Fi login page)", async () => (await reach("https://www.googleapis.com/generate_204")) != null],
+      ["Google Drive reachable", async () => (await reach("https://www.googleapis.com/discovery/v1/apis?name=drive")) != null],
+      ["Website (GitHub) reachable", async () => (await reach("https://api.github.com/zen")) != null],
+    ];
+    box.innerHTML = items.map(([t]) => `<li>… ${esc(t)}</li>`).join("");
+    const lis = box.querySelectorAll("li");
+    await Promise.all(items.map(async ([t, fn], i) => {
+      const ok = await fn().catch(() => false);
+      lis[i].textContent = `${ok ? "✓" : "✗"} ${t}`; lis[i].className = ok ? "good" : "bad";
+    }));
+  }
+  $("#recheck").addEventListener("click", runChecks);
+  window.addEventListener("online", () => { if (!$("#v-home").hidden) quickNet(); });
+  window.addEventListener("offline", () => { if (!$("#v-home").hidden) quickNet(); });
+
+  // ---------- picking photos ----------
+  let picked = [];                 // [{file, kind, key, source}]
+  let skippedCount = 0;
+
+  function addFiles(list, source) {
+    const ledger = new Set(store.get("ledger", []));
+    const have = new Set(picked.map((x) => x.key));
+    for (const file of list) {
+      const kind = kindOf(file);
+      if (!kind) continue;
+      const key = fileKey(file);
+      if (ledger.has(key)) { skippedCount++; continue; }
+      if (have.has(key)) continue;
+      have.add(key);
+      picked.push({ file, kind, key, source });
+    }
+    renderPicked();
+  }
+  $("#card-files").addEventListener("change", (e) => { addFiles(e.target.files, "card"); e.target.value = ""; });
+  $("#roll-files").addEventListener("change", (e) => { addFiles(e.target.files, "roll"); e.target.value = ""; });
+  $("#clear-picked").addEventListener("click", () => { picked = []; skippedCount = 0; renderPicked(); });
+
+  function renderPicked() {
+    const n = (k) => picked.filter((x) => x.kind === k).length;
+    const total = picked.reduce((s, x) => s + x.file.size, 0);
+    $("#counts").innerHTML = `<div><dt>Photos</dt><dd>${n("photo")}</dd></div><div><dt>Videos</dt><dd>${n("video")}</dd></div><div><dt>Size</dt><dd>${gb(total)}</dd></div>`;
+    $("#skipped").textContent = skippedCount ? `${skippedCount} file${skippedCount > 1 ? "s were" : " was"} already uploaded before and will be skipped.` : "";
+    $("#clear-picked").hidden = !picked.length;
+    $("#start").disabled = !picked.length;
+    const minutes = (total * 8) / 10e6 / 60;
+    $("#eta").textContent = !picked.length ? "Add some photos first"
+      : `${n("video") ? "Videos stay private in Drive. " : ""}` +
+        (minutes < 2 ? "About a minute on decent Wi-Fi" : minutes < 90 ? `About ${Math.round(minutes)} min on decent Wi-Fi` : `About ${(minutes / 60).toFixed(1)} hours on decent Wi-Fi`);
+  }
+
+  // ---------- shared progress UI ----------
+  function log(msg, cls) {
+    const li = document.createElement("li");
+    li.textContent = msg; if (cls) li.className = cls;
+    $("#log").appendChild(li);
+  }
+  function progress(title, done, total, sub) {
+    $("#p-title").textContent = title;
+    $("#p-bar").style.width = total ? `${Math.min(100, (done / total) * 100).toFixed(1)}%` : "0%";
+    if (sub != null) $("#p-sub").textContent = sub;
+  }
+  let wakeLock = null;
+  async function beginRun(title) {
+    $("#log").innerHTML = ""; $("#p-done").hidden = true; $("#p-keep").hidden = false; $("#p-sub").textContent = "";
+    progress(title, 0, 1, "");
+    show("progress");
+    try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+  }
+  function endRun(title, box) {
+    try { wakeLock?.release(); } catch {}
+    $("#p-keep").hidden = true;
+    $("#p-done").hidden = false;
+    $("#p-title").textContent = title;
+    $("#p-bar").style.width = "100%";
+    const fb = $("#format-box");
+    fb.hidden = !box;
+    if (box) { fb.className = "format" + (box.bad ? " notyet" : ""); fb.innerHTML = box.html; }
+  }
+
+  async function driveFolders() {
+    const root = await drive.folder(cfg.folder, null, false);
+    return {
+      photo: await drive.folder("Photos (public)", root, true),
+      video: await drive.folder("Videos (private)", root, false),
+      raw: await drive.folder("RAW (private)", root, false),
+      molly: await drive.folder("Molly (link only)", root, true),
+    };
+  }
+  // Opens the upload session (needs the Google token) or reuses one from an interrupted run.
+  async function sessionFor(x, parent) {
+    const sk = "sess:" + x.key + ":" + parent;
+    let s = store.get(sk);
+    if (!s) {
+      const day = new Date(x.file.lastModified).toLocaleDateString("en-CA", { timeZone: TZ });
+      s = await drive.startSession(x.file, `${day}_${x.file.name}`, parent);
+      store.set(sk, s);
+    }
+    return { session: s, storeKey: sk };
+  }
+  // Uploads + verifies one file. Throws on any mismatch.
+  async function uploadOne(x, onBytes) {
+    let res;
+    try { res = await sendFile(x.file, x.session, onBytes); }
+    catch (e) {
+      if (e.expired) { store.del(x.storeKey); throw new Error("upload session expired. Run it again and it will start fresh"); }
+      throw e;
+    }
+    const remote = res.file.md5Checksum;
+    if (remote ? remote !== res.md5 : String(res.file.size) !== String(x.file.size)) throw new Error("checksum didn't match. Run it again");
+    store.del(x.storeKey);
+    return res.file;
+  }
+  const remember = (key) => { const l = store.get("ledger", []); l.push(key); store.set("ledger", l); };
+
+  // ---------- upload photos & check in ----------
+  $("#start").addEventListener("click", () => startUpload($("#note").value.trim()));
+  $("#checkin-only").addEventListener("click", () => { picked = []; skippedCount = 0; startUpload(""); });
+
+  function startUpload(note) {
+    if (!configured()) { show("setup"); $("#setup-msg").textContent = "Fill this in first."; return; }
+    const tokenP = picked.length ? getToken() : Promise.resolve(null);   // must start inside the tap (Google popup)
+    beginRun(picked.length ? "Signing in to Google…" : "Getting a GPS fix…");
+    uploadRun(tokenP, note).catch((e) => {
+      log("✗ " + e.message, "bad");
+      endRun("Didn't finish", picked.some((x) => x.source === "card") ? { bad: true, html: "<b>Don't format the card yet.</b>Run the upload again. Finished files are skipped and interrupted ones resume." } : null);
+    });
+  }
+
+  async function uploadRun(tokenP, note) {
+    const locP = locate();
+    await tokenP;
+    const files = [...picked.filter((x) => x.kind === "photo"), ...picked.filter((x) => x.kind !== "photo")];
+
+    if (files.length) {
+      progress("Preparing Drive…", 0, 1);
+      const f = await driveFolders();
+      for (const x of files) Object.assign(x, await sessionFor(x, f[x.kind]));
+    }
+
+    progress("Getting a GPS fix…", 0, 1);
+    const loc = await locP;
+    const place = loc ? await placeName(loc) : null;
+    log(loc ? `Checked in: ${place || `${loc.lat.toFixed(3)}, ${loc.lon.toFixed(3)}`}` : "No GPS fix. Posting without a location.");
+
+    const total = files.reduce((s, x) => s + x.file.size, 0);
+    let done = 0, failed = 0, published = false;
+    const photos = [];
+    for (let i = 0; i < files.length; i++) {
+      const x = files[i];
+      if (x.kind !== "photo" && !published) { await publishTrip(photos, loc, place, note); published = true; }
+      const base = done, label = `Uploading ${i + 1} of ${files.length}`;
+      progress(label, base, total, `${x.file.name} · ${gb(base)} of ${gb(total)}`);
+      try {
+        const df = await uploadOne(x, (b) => progress(label, base + b, total, `${x.file.name} · ${gb(base + b)} of ${gb(total)}`));
+        remember(x.key);
+        x.done = true;
+        if (x.kind === "photo") photos.push({ id: df.id, taken: (await photoDate(x.file)).toISOString() });
+        log(`✓ ${x.file.name}`, "good");
+      } catch (e) { failed++; log(`✗ ${x.file.name}: ${e.message}`, "bad"); }
+      done = base + x.file.size;
+    }
+    progress("Updating the trip page…", 1, 1, "");
+    if (!published) await publishTrip(photos, loc, place, note);
+
+    if (files.length) store.set("last", { time: new Date().toISOString(), place, photos: photos.length });
+    log(`Done: ${photos.length} photo${photos.length === 1 ? "" : "s"}${failed ? `, ${failed} failed` : ""}.`, failed ? "bad" : "good");
+
+    const fromCard = files.some((x) => x.source === "card");
+    picked = picked.filter((x) => !x.done); skippedCount = 0;
+    $("#note").value = "";
+    endRun(failed ? "Finished with problems" : "All done", !fromCard ? null : failed
+      ? { bad: true, html: "<b>Don't format the card yet.</b>Some files didn't make it. Run the upload again. Finished files are skipped and interrupted ones resume." }
+      : { html: "<b>✓ Safe to clear the card.</b>Every file from the card is in Drive and its checksum matches. On the camera, use <b>Format</b> in the setup (wrench) menu." });
+  }
+
+  async function publishTrip(photos, loc, place, note) {
+    const r2 = (n) => Math.round(n * 100) / 100;     // ~1 km precision on the public page
+    if (!loc && !photos.length && !note) return;
+    const checkin = { id: crypto.randomUUID(), time: new Date().toISOString(), lat: loc ? r2(loc.lat) : null, lon: loc ? r2(loc.lon) : null,
+      place, note: note || null, photos };
+    try {
+      await gh.update("data/trip.json", `Check-in: ${place || "on the road"}`, (text) => {
+        let feed = { checkins: [] };
+        try { if (text) feed = JSON.parse(text); } catch {}
+        feed.checkins = feed.checkins || [];
+        feed.checkins.push(checkin);
+        feed.updated = new Date().toISOString();
+        return JSON.stringify(feed, null, 2);
+      });
+      log("Trip page updated.", "good");
+    } catch (e) {
+      log(`✗ Couldn't update the trip page (${e.message}). Photos are safe in Drive.`, "bad");
+    }
+  }
+
+  // ---------- Molly's daily video ----------
+  let mollyClip = null;   // {file, key, duration}
+  $("#molly-file").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    mollyClip = { file, key: "molly|" + fileKey(file), kind: "video", duration: null };
+    const v = $("#molly-video");
+    v.src = URL.createObjectURL(file);
+    $("#molly-preview").hidden = false;
+    $("#molly-pick-label").textContent = "Choose a different video";
+    $("#molly-size").textContent = gb(file.size);
+    $("#molly-len").textContent = "";
+    const setLen = (d) => {
+      mollyClip.duration = d;
+      const s = Math.round(d);
+      const txt = s < 60 ? `${s} seconds` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      $("#molly-len").textContent = s > 75 ? `${txt}. That's more than a minute, but it'll still send.` : txt;
+      $("#molly-len").className = "small " + (s > 75 ? "warn" : "muted");
+    };
+    v.onloadedmetadata = () => { if (isFinite(v.duration)) setLen(v.duration); };
+    if (/\.avi$/i.test(file.name)) {          // Safari can't preview AVI; read the length from the header instead
+      probeVideo(file).then((p) => { if (p.duration) setLen(p.duration); if (p.thumb) v.poster = p.thumb; });
+    }
+  });
+
+  $("#molly-send").addEventListener("click", () => {
+    if (!configured()) { show("setup"); $("#setup-msg").textContent = "Fill this in first."; return; }
+    if (!mollyClip) return;
+    const tokenP = getToken();
+    beginRun("Signing in to Google…");
+    mollyRun(tokenP, mollyClip).catch((e) => { log("✗ " + e.message, "bad"); endRun("Didn't send", null); });
+  });
+
+  async function mollyRun(tokenP, clip) {
+    const locP = locate();
+    await tokenP;
+    progress("Preparing…", 0, 1);
+    const f = await driveFolders();
+    Object.assign(clip, await sessionFor(clip, f.molly));
+    progress("Sending to Molly…", 0, clip.file.size, "");
+    const df = await uploadOne(clip, (b) => progress("Sending to Molly…", b, clip.file.size, `${gb(b)} of ${gb(clip.file.size)}`));
+    log("✓ Video uploaded", "good");
+    const loc = await locP;
+    const place = loc ? await placeName(loc) : null;
+    await gh.update("data/molly.enc.json", "Update", async (text) => {
+      const feed = text ? await open_(text, cfg.mollyPw) : { clips: [] };
+      feed.clips = (feed.clips || []).concat([{ id: df.id, recorded: new Date(clip.file.lastModified).toISOString(),
+        duration: clip.duration, place, lat: loc?.lat ?? null, lon: loc?.lon ?? null }]);
+      return seal(feed, cfg.mollyPw);
+    }).catch((e) => { throw new Error(e.name === "OperationError" ? "Molly's page password doesn't match the one used before" : e.message); });
+    store.set("mollyDay", todayVN());
+    log("✓ It's on Molly's page.", "good");
+    mollyClip = null;
+    $("#molly-preview").hidden = true;
+    $("#molly-pick-label").textContent = "Record or choose a video";
+    endRun("Sent to Molly ♥", null);
+  }
+
+  show("home");
+})();
