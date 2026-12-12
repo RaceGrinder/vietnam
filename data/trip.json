@@ -1,6 +1,43 @@
 {
-  "checkins" : [
-
+  "checkins": [
+    {
+      "id": "e29e8988-dbed-4aaf-b309-d0be1ed6aa56",
+      "time": "2026-12-12T21:17:58.843Z",
+      "lat": 39.13,
+      "lon": -84.52,
+      "place": "Cincinnati, Ohio",
+      "note": "Lost without water",
+      "photos": [
+        {
+          "id": "1mTugUfZtr-he-zCyYHOlYs7slzAFDXGU",
+          "taken": "2026-12-12T20:47:40.000Z"
+        },
+        {
+          "id": "1DteBHz1ZAN4igQDaruEkXC37fMR4VVY4",
+          "taken": "2026-12-12T20:34:47.000Z"
+        },
+        {
+          "id": "1bFHLUsecNzMsKYE_o6mZ9NeUYgVLyyh8",
+          "taken": "2026-12-12T20:31:47.000Z"
+        },
+        {
+          "id": "1_L2Gnf9isRw10xH6ZrmmX-whl2YoV0Qc",
+          "taken": "2026-12-12T20:30:20.000Z"
+        },
+        {
+          "id": "1t3N1wrSPAYqNyKqfrL6ovIvgbsC0SsuP",
+          "taken": "2026-12-12T20:25:53.000Z"
+        },
+        {
+          "id": "1mPWIHhdua-OAdjP9hIWUSJ5vqtzxjohI",
+          "taken": "2026-12-12T19:37:25.000Z"
+        },
+        {
+          "id": "1mYl9vyUDqSOlInk_cJuSFRWAmyoD7wcq",
+          "taken": "2026-12-12T05:17:58.000Z"
+        }
+      ]
+    }
   ],
-  "updated" : "2026-12-12T00:00:00Z"
+  "updated": "2026-12-12T21:17:59.303Z"
 }
