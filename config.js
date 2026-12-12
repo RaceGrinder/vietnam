@@ -2,7 +2,7 @@
 window.ROADBOOK = {
   // Google Cloud API key, restricted to https://racegrinder.github.io/* and the Google Drive API.
   // Lets Molly's page stream videos with a normal player. Without it, it falls back to Drive's embed player.
-  driveApiKey: "",
+  driveApiKey: "AIzaSyATxRIFpBETMYgCpraiToVckV1MwRxMwZI",
 
   // Leave blank: worked out from the address (racegrinder.github.io/vietnam → RaceGrinder/vietnam).
   owner: "",
