@@ -2,51 +2,38 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Saigon → Hà Nội · no maps, no phone</title>
-<meta name="description" content="Two motorbikes, three weeks, no maps, no phones. Photos and check-ins from the road.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Race · Vietnam</title>
+<meta name="description" content="Saigon to Hanoi by motorbike. Live map and photos.">
+<meta name="theme-color" content="#0e0f10">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<div class="grain" aria-hidden="true"></div>
-
-<header class="masthead">
-  <p class="kicker">Sài Gòn <span class="arrow">→</span> Hà Nội · Dec 2026 – Jan 2027</p>
-  <h1>No maps.<br><em>No phone.</em><br>No highways.</h1>
-  <p class="dek">Two Honda XR150Ls, a phrasebook and an old Olympus. Every few days I find Wi-Fi, plug in the SD card, and whatever's on it lands here.</p>
-  <dl class="stats" id="stats">
-    <div><dt>Last seen</dt><dd id="last-seen">—</dd></div>
-    <div><dt>Days on the road</dt><dd id="days">—</dd></div>
-    <div><dt>Check-ins</dt><dd id="n-checkins">—</dd></div>
-    <div><dt>Photos</dt><dd id="n-photos">—</dd></div>
-  </dl>
+<header class="bar">
+  <div class="title">Race <span>/ Saigon → Hanoi</span></div>
+  <div class="live" id="live"><i></i><span>Loading…</span></div>
 </header>
 
-<section class="map-wrap" aria-label="Route so far">
-  <div id="map"></div>
-  <p class="map-note">Pins are rounded to about a kilometre, and the newest one shows up a day late.</p>
-</section>
-
-<main id="log" class="log" aria-live="polite">
-  <p class="empty">Not on the road yet. Check back after Dec 23.</p>
-</main>
-
-<footer class="foot">
-  <p>Posted from a locked-down iPhone that can do exactly one thing. <span class="mono">Không bản đồ, không điện thoại.</span></p>
-</footer>
+<div class="layout">
+  <div id="map" aria-label="Route map"></div>
+  <aside class="feed" id="feed" aria-live="polite">
+    <p class="empty">No check-ins yet.</p>
+  </aside>
+</div>
 
 <div class="lightbox" id="lightbox" hidden>
-  <button class="lb-close" aria-label="Close">×</button>
-  <button class="lb-prev" aria-label="Previous">‹</button>
-  <figure><img alt=""><figcaption></figcaption></figure>
-  <button class="lb-next" aria-label="Next">›</button>
+  <button class="lb-close" aria-label="Close">✕</button>
+  <button class="lb-nav lb-prev" aria-label="Previous">‹</button>
+  <figure>
+    <img alt="">
+    <figcaption></figcaption>
+  </figure>
+  <button class="lb-nav lb-next" aria-label="Next">›</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
 <script src="assets/trip.js"></script>
 </body>
 </html>
