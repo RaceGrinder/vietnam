@@ -58,10 +58,11 @@
       ? `Last upload ${new Date(last.time).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` +
         (last.place ? ` · ${last.place}` : "") + ` · ${last.photos} photo${last.photos === 1 ? "" : "s"}`
       : "No uploads yet";
+    $("#st-last").className = "";
     const sent = store.get("mollyDay") === todayVN();
-    $("#st-molly").textContent = sent ? "✓ Molly's video sent today" : "○ No video for Molly yet today";
+    $("#st-molly").textContent = sent ? "✓ Molly video sent today" : "○ Molly video not sent today";
     $("#st-molly").className = sent ? "good" : "todo";
-    if (!configured()) { $("#st-last").textContent = "Finish Setup first (bottom of this screen)."; $("#st-last").className = "todo"; }
+    if (!configured()) { $("#st-last").textContent = "Setup not finished"; $("#st-last").className = "todo"; }
     quickNet();
   }
   const configured = () => !!(cfg.clientId && cfg.ghOwner && cfg.ghRepo && cfg.ghToken && cfg.mollyPw.length >= 6);
@@ -349,9 +350,9 @@
   }
   async function quickNet() {
     const el = $("#st-net");
-    if (!navigator.onLine) { el.textContent = "✗ Offline. Tap Wi-Fi & eSIM below"; el.className = "bad"; return; }
+    if (!navigator.onLine) { el.textContent = "✗ Offline"; el.className = "bad"; return; }
     const ms = await reach("https://www.googleapis.com/generate_204");
-    el.textContent = ms == null ? "✗ No internet. Tap Wi-Fi & eSIM below" : "✓ Online";
+    el.textContent = ms == null ? "✗ No internet" : "✓ Online";
     el.className = ms == null ? "bad" : "good";
   }
   async function runChecks() {
@@ -551,7 +552,7 @@
     $("#note").value = "";
     let box = null;
     if (fromCard && failed) box = { bad: true, html: "<b>Don't format the card yet.</b>Some files didn't make it. Run the upload again. Finished files are skipped and interrupted ones resume." };
-    else if (fromCard && leftOnCard) box = { bad: true, html: `<b>Don't format the card yet.</b>${leftOnCard} older file${leftOnCard === 1 ? " is" : "s are"} still only on the card. Pick the card again, tick <b>Also upload older files</b>, and upload before formatting.` };
+    else if (fromCard && leftOnCard) box = { bad: true, html: `<b>Don't format the card yet.</b>${leftOnCard} older file${leftOnCard === 1 ? " is" : "s are"} still only on the card. Pick the card again, tick <b>Include older files</b>, and upload before formatting.` };
     else if (fromCard) box = { html: "<b>✓ Safe to clear the card.</b>Every file on the card is in Drive and its checksum matches. On the camera, use <b>Format</b> in the setup (wrench) menu." };
     endRun(failed ? "Finished with problems" : "All done", box);
   }
@@ -628,11 +629,11 @@
       return seal(feed, cfg.mollyPw);
     }).catch((e) => { throw new Error(e.name === "OperationError" ? "Molly's page password doesn't match the one used before" : e.message); });
     store.set("mollyDay", todayVN());
-    log("✓ It's on Molly's page.", "good");
+    log("✓ Added to Molly's page", "good");
     mollyClip = null;
     $("#molly-preview").hidden = true;
-    $("#molly-pick-label").textContent = "Record or choose a video";
-    endRun("Sent to Molly ♥", null);
+    $("#molly-pick-label").textContent = "Record or choose video";
+    endRun("Sent", null);
   }
 
   show("home");

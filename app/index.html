@@ -12,52 +12,50 @@
 
 <!-- HOME -->
 <section id="v-home" class="view">
-  <p class="kicker">Không điện thoại</p>
-  <h1>Phone's asleep.<br><em>Go talk to someone.</em></h1>
+  <header class="top"><b>Roadbook</b><button class="link" data-go="setup">Setup</button></header>
   <ul class="status" id="status">
     <li id="st-net">Checking connection…</li>
     <li id="st-molly"></li>
     <li id="st-last"></li>
   </ul>
   <div class="stack">
-    <button class="big" data-go="molly"><span>Today's video for Molly</span><small>One minute. Just for her.</small></button>
-    <button class="big" data-go="upload"><span>Upload today &amp; check in</span><small>Today's photos from the SD card and phone</small></button>
-    <button class="big ghost" id="checkin-only"><span>Just check in</span><small>Post my location, no photos</small></button>
-    <button class="big ghost" data-go="net"><span>Wi-Fi &amp; eSIM</span><small>Get online</small></button>
+    <button class="big primary" data-go="upload"><span>Upload today</span><small>SD card + camera roll → trip page</small></button>
+    <button class="big" data-go="molly"><span>Molly video</span><small>Goes to her page only</small></button>
+    <button class="big" id="checkin-only"><span>Check in</span><small>Location only</small></button>
+    <button class="big" data-go="net"><span>Connection</span><small>Wi-Fi &amp; eSIM</small></button>
   </div>
-  <button class="link" data-go="setup">Setup</button>
 </section>
 
 <!-- MOLLY -->
 <section id="v-molly" class="view" hidden>
   <button class="back" data-go="home">‹ Back</button>
-  <h2>Today's video for Molly</h2>
-  <p class="muted small">Record it now with the front camera, or pick a clip from the camera roll or SD card. It goes only to her page.</p>
-  <label class="big file"><span id="molly-pick-label">Record or choose a video</span><small>About a minute</small>
+  <h2>Molly video</h2>
+  <p class="muted small">Record now or pick a clip. Only visible on her page.</p>
+  <label class="big file"><span id="molly-pick-label">Record or choose video</span><small>~1 minute</small>
     <input id="molly-file" type="file" accept="video/*,.avi,.AVI,.mov,.MOV,.mp4">
   </label>
   <div id="molly-preview" hidden>
     <video id="molly-video" playsinline controls muted></video>
     <p id="molly-len" class="small"></p>
-    <button class="big" id="molly-send"><span>Send to Molly</span><small id="molly-size"></small></button>
+    <button class="big" id="molly-send"><span>Send</span><small id="molly-size"></small></button>
   </div>
 </section>
 
 <!-- UPLOAD -->
 <section id="v-upload" class="view" hidden>
   <button class="back" data-go="home">‹ Back</button>
-  <h2>Upload photos</h2>
-  <p class="muted small">Select everything. Roadbook keeps only what you shot <b>today</b> (since midnight) and skips anything already uploaded.</p>
+  <h2>Upload today</h2>
+  <p class="muted small">Select everything. Only files from today (since midnight) are sent; anything already uploaded is skipped.</p>
   <div class="two">
-    <label class="big file"><span>SD card</span><small>Open DCIM › 100OLYMP, select all</small>
+    <label class="big file"><span>SD card</span><small>DCIM › 100OLYMP › select all</small>
       <input id="card-files" type="file" multiple accept=".jpg,.jpeg,.JPG,.JPEG,.avi,.AVI,.orf,.ORF,.mov,.MOV,.mp4">
     </label>
-    <label class="big file"><span>Phone camera roll</span><small>Swipe across today's photos</small>
+    <label class="big file"><span>Camera roll</span><small>Swipe-select today's photos</small>
       <input id="roll-files" type="file" multiple accept="image/*,video/*">
     </label>
   </div>
   <details class="help">
-    <summary>How to select a lot at once</summary>
+    <summary>Selecting many files</summary>
     <ol class="steps small">
       <li><b>SD card:</b> Browse › the card (often “NO NAME”) › DCIM › 100OLYMP. Tap <b>Select</b> (or ••• › Select), drag one finger down the circles, then tap <b>Open</b>.</li>
       <li><b>Camera roll:</b> in the photo picker, drag your finger across today's photos to select them in one swipe, then tap <b>Add</b>.</li>
@@ -65,13 +63,13 @@
     </ol>
   </details>
   <dl class="counts" id="counts"></dl>
-  <label class="older" id="older-wrap" hidden><input type="checkbox" id="include-older"> <span><b>Also upload older files.</b> <span id="older-count"></span></span></label>
+  <label class="older" id="older-wrap" hidden><input type="checkbox" id="include-older"> <span><b>Include older files</b><br><span id="older-count"></span></span></label>
   <p id="skipped" class="muted small"></p>
   <button class="link" id="clear-picked" hidden>Clear selection</button>
-  <label class="field">Note for the trip page <small>(optional)</small>
-    <textarea id="note" maxlength="200" rows="2" placeholder="Where are you, what happened today?"></textarea>
+  <label class="field">Note <small>(optional, shows on the trip page)</small>
+    <textarea id="note" maxlength="200" rows="2" placeholder=""></textarea>
   </label>
-  <button class="big" id="start" disabled><span>Upload &amp; check in</span><small id="eta">Add some photos first</small></button>
+  <button class="big" id="start" disabled><span>Upload</span><small id="eta">Add files first</small></button>
 </section>
 
 <!-- PROGRESS -->
@@ -79,7 +77,7 @@
   <h2 id="p-title">Starting…</h2>
   <div class="bar"><div id="p-bar"></div></div>
   <p id="p-sub" class="muted small"></p>
-  <p class="warn small" id="p-keep">Keep this screen open and the phone plugged in.</p>
+  <p class="muted small" id="p-keep">Keep this screen open.</p>
   <ul id="log" class="log"></ul>
   <div id="p-done" hidden>
     <div class="format" id="format-box"></div>
@@ -90,10 +88,10 @@
 <!-- CONNECTION -->
 <section id="v-net" class="view" hidden>
   <button class="back" data-go="home">‹ Back</button>
-  <h2>Wi-Fi &amp; eSIM</h2>
+  <h2>Connection</h2>
   <ul class="checks" id="checks"></ul>
   <button class="big ghost" id="recheck"><span>Check again</span></button>
-  <p class="muted small">Web pages aren't allowed to change Wi-Fi or eSIM settings, so do it in Settings. Your app blocker can't block Settings.</p>
+  <p class="muted small">Change Wi-Fi and eSIM in Settings (always available).</p>
   <h3>Join Wi-Fi</h3>
   <ol class="steps small">
     <li>Swipe down from the top-right corner to open Control Center.</li>
@@ -113,7 +111,7 @@
 <section id="v-setup" class="view" hidden>
   <button class="back" data-go="home">‹ Back</button>
   <h2>Setup</h2>
-  <p class="muted small">Saved on this phone only. Fill in once at home.</p>
+  <p class="muted small">Stored on this phone only.</p>
   <form id="setup-form" autocomplete="off">
     <fieldset><legend>Google Drive</legend>
       <label class="field">OAuth Web client ID<input name="clientId" placeholder="1234-abc.apps.googleusercontent.com"></label>
@@ -129,7 +127,7 @@
       <label class="field">Password (6+ characters, don't change it later)<input name="mollyPw" type="password"></label>
     </fieldset>
     <button class="big" type="submit"><span>Save</span></button>
-    <button class="big ghost" type="button" id="test-github"><span>Test GitHub connection</span></button>
+    <button class="big ghost" type="button" id="test-github"><span>Test GitHub</span></button>
     <p id="setup-msg" class="small"></p>
   </form>
 </section>
