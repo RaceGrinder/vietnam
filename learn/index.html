@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Học">
+<meta name="theme-color" content="#b8141c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Học tiếng Việt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#151110);--ink:light-dark(#1d1615,#f4eee9);--mute:light-dark(#6b605c,#ab9f9a);--line:light-dark(#ecdfda,#3a2f2c);--soft:light-dark(#fbf3ef,#211a18);--red:#b8141c;--redt:light-dark(#b8141c,#ff6a6a);--gold:#ffc61a;--ok:light-dark(#17774a,#5fd39a);--bad:light-dark(#c0121a,#ff7a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:8px 14px;font-weight:600}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding-inline:max(16px,4vw)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff;padding-top:max(22px,calc(env(safe-area-inset-top) + 10px))}
+main{padding-bottom:calc(48px + env(safe-area-inset-bottom))!important}
+.wrap{padding-left:max(16px,4vw,env(safe-area-inset-left));padding-right:max(16px,4vw,env(safe-area-inset-right))}
+.banner{background:var(--gold);color:#1d1615;border-radius:14px;padding:12px 16px;margin-bottom:12px;font-size:15px}
+.banner b{display:block;font-size:17px}
+.banner button{margin-top:8px;background:#fff;border-color:#1d1615;color:#1d1615}
+header h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:6px 0 16px;color:#ffe3a3}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.stats div{background:rgba(0,0,0,.18);border-radius:12px;padding:8px 10px}
+.stats b{display:block;font-size:26px;line-height:1.1;color:var(--gold)}
+.stats span{font-size:13px;color:#fff}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:#fff;text-decoration:none;padding:10px 14px;border-radius:12px 12px 0 0;font-weight:600;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--redt)}
+@media(max-width:520px){.stats b{font-size:21px}.stats span{font-size:12px}}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Học tiếng Việt</h1>
+    <p>Your road book, drilled until it sticks.</p>
+    <div class="stats">
+      <div><b id="stDue">0</b><span>due now</span></div>
+      <div><b id="stNew">0</b><span>new left today</span></div>
+      <div><b id="stKnown">0</b><span>learned of <i id="stTotal">0</i></span></div>
+      <div><b id="stLand">0</b><span id="stLandL">days to Saigon</span></div>
+    </div>
+    <nav id="nav">
+      <a href="#study">Study</a><a href="#tones">Tones</a><a href="#numbers">Numbers</a><a href="#scenes">Scenes</a><a href="#book">Book</a><a href="#science">Why it works</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding-block:20px 48px}
+.card{border:2px solid var(--line);border-radius:20px;padding:clamp(18px,4vw,32px);background:var(--bg);min-height:340px;display:flex;flex-direction:column;gap:14px}
+.tag{font-size:13px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag i{font-style:normal;background:var(--soft);border-radius:99px;padding:2px 10px}
+.vi{font-size:clamp(30px,7vw,46px);line-height:1.15;font-weight:800;margin:0;color:var(--ink)}
+.en{font-size:clamp(22px,5vw,30px);line-height:1.25;font-weight:600;margin:0}
+.say{color:var(--redt);font-size:18px;margin:0}
+.note{background:var(--soft);border-radius:12px;padding:10px 14px;margin:0;font-size:15px}
+.hint{color:var(--mute);margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.pri{background:var(--red);border-color:var(--red);color:#fff}
+.big{min-height:56px;font-size:18px;padding-inline:22px}
+.play{display:inline-flex;align-items:center;gap:8px}
+.play svg{width:20px;height:20px}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:auto}
+.grades button{display:flex;flex-direction:column;align-items:center;line-height:1.2;padding:8px 4px}
+.grades small{font-weight:400;color:var(--mute);font-size:13px}
+.g0{border-color:var(--bad);color:var(--bad)}.g2{background:var(--red);border-color:var(--red);color:#fff}.g2 small{color:#ffe3a3}.g3{border-color:var(--ok);color:var(--ok)}
+.spacer{margin-top:auto}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.sub{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px;color:var(--mute);font-size:14px}
+.sub button{min-height:40px;font-size:15px}
+</style>
+<main class="wrap">
+
+<div class="banner hide" id="installTip"><b>Make it an app</b>In Safari, tap Share, then "Add to Home Screen". Open it from that icon from now on: it runs full screen, works offline, and keeps your progress there.<br><button id="installX">Got it</button></div>
+<div class="banner hide" id="soundTip"><b>No Vietnamese voice found</b>On iPhone: Settings › Accessibility › Spoken Content › Voices › Vietnamese, download a voice, then reopen this app. Also check the silent switch on the side of your phone is off and the volume is up.<br><button id="soundTest">Test sound</button></div>
+<section id="v-study">
+  <div class="card" id="card"><p class="hint">Loading your cards…</p></div>
+  <div class="sub">
+    <span id="sessInfo">Say every answer out loud before you reveal it.</span>
+    <span class="row"><button id="cramBtn">Cram mode</button><button id="moreBtn">+10 new</button></span>
+  </div>
+</section>
+
+<style>
+.tonegrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tonegrid button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:84px;padding:8px 4px}
+.tonegrid svg{width:48px;height:28px}
+.tonegrid b{font-size:18px}
+.tonegrid small{color:var(--mute);font-weight:400;font-size:13px}
+.tonegrid .right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.tonegrid .wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;font-size:15px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.acc{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.acc li{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.acc li span:last-child{text-align:end;color:var(--mute)}
+.fb{font-size:20px;font-weight:800;margin:0}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+h2{font-size:28px;line-height:1.1;margin:28px 0 8px}
+h3{font-size:19px;margin:20px 0 6px}
+label.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+label.chk input{width:22px;height:22px}
+</style>
+<section id="v-tones" class="hide">
+  <div class="card">
+    <div class="row"><div class="seg" id="toneSet">
+      <button data-ts="words" aria-pressed="true">Words from your book</button>
+      <button data-ts="ladder" aria-pressed="false">Tone ladders (ma, ba, la, ca)</button>
+    </div></div>
+    <p class="hint" id="toneQ">Tap play, listen, and pick the tone you hear. Feedback right away trains your ear faster than reading about tones.</p>
+    <div class="row"><button class="pri big play" id="tonePlay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Play</button><button id="toneSlow">Slow</button><span class="grow"></span><span class="hint" id="toneScore"></span></div>
+    <div class="tonegrid" id="toneBtns"></div>
+    <p class="fb" id="toneFb" aria-live="polite"></p>
+    <div class="row"><button id="toneNext" class="hide pri">Next sound</button></div>
+  </div>
+  <h3>Your ear, tone by tone</h3>
+  <ul class="acc" id="toneAcc"></ul>
+  <label class="chk"><input type="checkbox" id="merge"> Count hỏi and ngã as the same tone (they merge in Saigon and the South)</label>
+</section>
+
+<style>
+.numin{display:flex;align-items:center;gap:6px;font-size:32px;font-weight:800}
+.numin input{width:min(9ch,100%);font-size:32px;font-weight:800;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--bg)}
+.numin span{color:var(--mute)}
+</style>
+<section id="v-numbers" class="hide">
+  <div class="card">
+    <div class="seg" id="numMode"><button data-nm="listen" aria-pressed="true">Hear it, type it</button><button data-nm="say" aria-pressed="false">See it, say it</button></div>
+    <div class="seg" id="numLvl">
+      <button data-nl="0" aria-pressed="false">0–100</button><button data-nl="1" aria-pressed="false">100–999</button><button data-nl="2" aria-pressed="true">Prices</button><button data-nl="3" aria-pressed="false">Millions</button>
+    </div>
+    <div id="numBody"></div>
+    <p class="fb" id="numFb" aria-live="polite"></p>
+    <p class="say hide" id="numWords"></p>
+    <div class="row spacer"><button id="numNext" class="pri big">New number</button><span class="grow"></span><span class="hint" id="numScore"></span></div>
+  </div>
+  <p class="hint">Prices are said in thousands. People often drop the "ngàn": at a stall, "ba mươi lăm" means 35,000. 50,000 can be "năm chục", and "rưỡi" means "and a half": "một trăm rưỡi" = 150,000.</p>
+</section>
+
+<style>
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chips button{flex:none;min-height:40px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.who{font-size:14px;color:var(--mute);margin:0}
+.bubble{background:var(--soft);border-radius:4px 18px 18px 18px;padding:14px 16px}
+.bubble .vi{font-size:clamp(24px,5.5vw,32px)}
+.you{align-self:flex-end;background:color-mix(in srgb,var(--gold) 28%,var(--bg));border-radius:18px 4px 18px 18px;padding:10px 14px;max-width:90%}
+.opts{display:grid;gap:8px}
+.opts button{text-align:start;display:flex;flex-direction:column;align-items:flex-start;font-size:18px}
+.opts small{font-weight:400;color:var(--mute);font-size:14px}
+.opts .right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.opts .wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+</style>
+<section id="v-scenes" class="hide">
+  <div class="chips" id="sceneChips"></div>
+  <div class="card" id="sceneCard" style="margin-top:12px"></div>
+</section>
+
+<style>
+.fix{border:2px solid var(--gold);border-radius:16px;padding:14px 18px;margin-bottom:18px}
+.fix h3{margin-top:0}
+.fix ul{margin:0;padding-inline-start:20px}
+.fix li{margin-block:6px}
+.search{width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg);min-height:48px}
+.deck h3{display:flex;justify-content:space-between;gap:8px;border-bottom:2px solid var(--line);padding-bottom:6px}
+.deck h3 span{font-size:14px;color:var(--mute);font-weight:400}
+.it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.it button{padding:0;min-width:44px}
+.it b{display:block;font-size:18px}
+.it em{display:block;font-style:normal;color:var(--redt);font-size:14px}
+.it span{display:block;font-size:15px;color:var(--mute)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dot.l{background:var(--gold)}.dot.r{background:var(--ok)}
+</style>
+<section id="v-book" class="hide">
+  <div class="fix">
+    <h3>Fix these in your notebook</h3>
+    <ul>
+      <li><b>Page 3:</b> 20, 24 and 25 are <b>hai mươi</b>, <b>hai mươi tư</b>, <b>hai mươi lăm</b>. From 20 up, "ten" loses its tone mark (mươi). Only 10 itself is mười.</li>
+      <li><b>Ultimate page:</b> <b>anh</b> means older brother (an older guy), and <b>chị</b> means older sister (an older woman). Uncle is <b>chú</b>, aunt is <b>cô</b>.</li>
+      <li><b>Ultimate pronunciation:</b> xe máy ≈ "seh my" (no n). bản đồ ≈ "bahn doh", quốc lộ ≈ "kwohk loh".</li>
+      <li><b>Page 4:</b> it's <b>tiền</b> (money, falling tone) and <b>Tôi trả</b> (I'll pay, with the hook). "tra" without the mark means "look up".</li>
+      <li><b>Page 5:</b> it's <b>cây số</b> (rising tone).</li>
+      <li><b>Page 9:</b> in Saigon, <b>Dạ</b> sounds like "yah". It's "zah" in Hanoi.</li>
+    </ul>
+  </div>
+  <input class="search" id="q" type="search" placeholder="Search Vietnamese or English" aria-label="Search phrases">
+  <div id="bookList"></div>
+</section>
+
+<style>
+.steps{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:14px;border-top:2px solid var(--line);padding-top:10px}
+.steps b{color:var(--redt)}
+.steps small{display:block;color:var(--mute);font-size:13px}
+@media(max-width:560px){.steps li{grid-template-columns:1fr;gap:2px}}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.plan div{background:var(--soft);border-radius:14px;padding:12px 14px}
+.plan b{display:block;font-size:22px;color:var(--redt)}
+.set{border:2px solid var(--line);border-radius:16px;padding:14px 18px;margin-top:24px}
+.set summary{font-weight:800;cursor:pointer;min-height:32px}
+.set .row{margin-top:10px}
+.set select,.set input[type=number]{border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);min-height:44px}
+</style>
+<section id="v-science" class="hide">
+  <h2>Built on how memory actually works</h2>
+  <p>Every drill here uses a technique with strong research behind it. Here's the short version, and what each one means for you.</p>
+  <ul class="steps">
+    <li><b>Spaced repetition</b><div>Reviews are timed for just before you'd forget, so each card comes back after minutes, then a day, then longer. Spacing beats cramming on long-term retention.<small>Cepeda et al., 2006, meta-analysis of the spacing effect</small></div></li>
+    <li><b>Retrieval practice</b><div>Cards make you pull the Vietnamese out of your head <i>before</i> showing it. Testing yourself strengthens memory more than rereading.<small>Roediger &amp; Karpicke, 2006</small></div></li>
+    <li><b>Say it out loud</b><div>Speaking a word aloud makes it more memorable than reading it silently, and it's the skill you'll actually use.<small>MacLeod et al., 2010, the production effect</small></div></li>
+    <li><b>Interleaving</b><div>Food, directions, numbers and reactions are shuffled together instead of studied in blocks, like real conversations jump around.<small>Kornell &amp; Bjork, 2008; Rohrer &amp; Taylor, 2007</small></div></li>
+    <li><b>Ear training with feedback</b><div>Hearing many different words and picking the tone, with instant right/wrong, is how adults learn to hear tones. It transfers to new words.<small>Wang, Spence, Jongman &amp; Sereno, 1999; Logan, Lively &amp; Pisoni, 1991</small></div></li>
+    <li><b>Practice in the situation</b><div>Scenes put phrases in the context you'll need them: a pho stall, a bar, a guesthouse, the side of the road. Practice that matches real use transfers best.<small>Morris, Bransford &amp; Franks, 1977, transfer-appropriate processing</small></div></li>
+    <li><b>Sleep between sessions</b><div>Memories consolidate overnight, so several short days beat one long night. Do a quick session before bed.<small>Walker &amp; Stickgold, 2004, review</small></div></li>
+  </ul>
+  <h2>Your plan until you land</h2>
+  <div class="plan">
+    <div><b>3× a day</b>15 min of Study. Clear what's due first; new cards come mixed in.</div>
+    <div><b>5 min</b>Tones, once a day. Aim for 80% on "Words from your book".</div>
+    <div><b>5 min</b>Numbers on "Prices". You'll hear these at every meal.</div>
+    <div><b>1 scene</b>Play a different scene each day and say your replies out loud.</div>
+    <div><b>Last day</b>Cram mode through everything, then copy anything you keep missing into your notebook.</div>
+  </div>
+
+  <details class="set" id="settings">
+    <summary>Settings</summary>
+    <div class="row"><label for="voiceSel">Voice</label><select id="voiceSel" class="grow"></select><button id="voiceTest">Test</button></div>
+    <p class="hint" id="voiceNote"></p>
+    <div class="row"><label for="region">Accent words</label><select id="region"><option value="S">South (ngàn, lẻ)</option><option value="N">North (nghìn, linh)</option></select></div>
+    <div class="row"><label for="perDay">New cards per day</label><input id="perDay" type="number" min="5" max="200" step="5" inputmode="numeric"></div>
+    <p class="hint" id="syncNote">Progress is saved in this app on this phone. Use the Home Screen icon each time: Safari tabs keep a separate copy.</p>
+    <div class="row"><button id="resetBtn">Reset all progress</button></div>
+  </details>
+</section>
+</main>
+
+<script>
+{
+/* ---------- data: [id, deck, vietnamese, sounds like, english, note] ---------- */
+const DECKS={u:'Ultimate',p:'Who\'s who',b:'Basics',n:'Numbers',h:'Haggling',f:'Food',k:'Bar',d:'Directions',o:'Hotels',c:'Conversation',x:'Reactions',l:'Listen for'};
+const RAW=[
+['u1','u','Tôi với bạn tôi đi xe máy từ Sài Gòn ra Hà Nội.','toy vuh-ee bahn toy dee seh my tuh sai gon zah hah noy','My friend and I are riding motorbikes from Saigon to Hanoi.','Your opening line. Say it like you mean it.'],
+['u2','u','Không bản đồ, không quốc lộ, không điện thoại!','khom bahn doh, khom kwohk loh, khom dee-en twai','No maps, no highways, no phones!','Expect laughter and "Trời ơi!"'],
+['u3','u','Tôi đang học tiếng Việt.','toy dahng hawk tyeng vyet','I\'m learning Vietnamese.',''],
+['u4','u','Bạn tên gì?','bahn ten zee','What\'s your name?',''],
+['u5','u','Tôi tên là Race.','toy ten lah Race','My name is Race.','Write your name in their notebook too, or on the back of yours.'],
+['u6','u','Bạn quê ở đâu?','bahn kway uh doh','Where\'s your hometown?','Everyone has a quê. People love talking about it.'],
+['u7','u','Tôi là người Mỹ.','toy lah ngoo-uh-ee mee','I\'m American.',''],
+['u8','u','Ở đây có gì hay?','uh day kaw zee hai','What\'s good around here?',''],
+['p1','p','anh','aing','an older guy (lit. older brother)','Call yourself em back.'],
+['p2','p','chị','chee','an older woman (lit. older sister)','Call yourself em back.'],
+['p3','p','em','em','someone younger: servers, bartenders','Call yourself anh back.'],
+['p4','p','chú','choo','uncle: a man around your dad\'s age','Call yourself cháu or con.'],
+['p5','p','cô','koh','aunt: a woman around your mom\'s age','Call yourself cháu or con.'],
+['p6','p','Anh ơi! / Chị ơi! / Em ơi!','aing uh-ee / chee uh-ee / em uh-ee','Hey! (to get someone\'s attention)','How you call a server over.'],
+['b1','b','Xin chào','sin chow','Hello (polite)',''],
+['b2','b','Cảm ơn','kahm uhn','Thank you',''],
+['b3','b','Cảm ơn nhiều','kahm uhn nyew','Thanks a lot',''],
+['b4','b','Xin lỗi','sin loy','Sorry / excuse me',''],
+['b5','b','Dạ','yah','Yes (polite, South), also "I\'m listening"','Southerners say it constantly. Hanoi says "zah".'],
+['b6','b','Vâng','vuhng','Yes (polite, North)',''],
+['b7','b','Có','kaw','Yes / there is / I have',''],
+['b8','b','Không','khom','No / not','Lips close at the end.'],
+['b9','b','Được','duhk','OK / can do',''],
+['b10','b','Không sao','khom sao','No problem / no worries',''],
+['b11','b','Tôi không hiểu','toy khom hyew','I don\'t understand',''],
+['b12','b','Nói lại được không?','noy lie duhk khom','Can you say that again?',''],
+['b13','b','Nói chậm lại được hông?','noy chuhm lie duhk hom','Can you say it slower?','Hông is Southern for không.'],
+['b14','b','Cái này là gì?','kai nay lah zee','What is this?',''],
+['b15','b','Tạm biệt','tahm byet','Goodbye',''],
+['b16','b','Tôi muốn…','toy mwohn','I want…',''],
+['b17','b','Cho tôi…','chaw toy','Give me… (for ordering)','To an older seller: Cho em…'],
+['b18','b','Nhà vệ sinh ở đâu?','nyah vay sing uh doh','Where\'s the toilet?',''],
+['n0','n','không','khom','0',''],['n1','n','một','moht','1',''],['n2','n','hai','hai','2',''],['n3','n','ba','bah','3',''],['n4','n','bốn','bohn','4',''],
+['n5','n','năm','nahm','5',''],['n6','n','sáu','sow','6',''],['n7','n','bảy','bay','7',''],['n8','n','tám','tahm','8',''],['n9','n','chín','cheen','9',''],
+['n10','n','mười','muh-ee (falling)','10',''],
+['n11','n','mười một','muh-ee moht','11',''],
+['n15','n','mười lăm','muh-ee lahm','15','After 10, five becomes lăm.'],
+['n20','n','hai mươi','hai muh-ee (flat)','20','Mươi has no tone mark, unlike mười (10).'],
+['n21','n','hai mươi mốt','hai muh-ee moht','21','After 20, one becomes mốt.'],
+['n24','n','hai mươi tư','hai muh-ee tuh','24','Four can be tư here.'],
+['n25','n','hai mươi lăm','hai muh-ee lahm','25',''],
+['n100','n','một trăm','moht chahm','100',''],
+['n1k','n','một ngàn / một nghìn','moht ngahn / moht ngeen','1,000','Ngàn in the South, nghìn in the North.'],
+['n1m','n','một triệu','moht chyew','1,000,000',''],
+['n50k','n','năm chục','nahm chook','50 (thousand), colloquial','Chục = ten. Sáu chục = 60.'],
+['n150','n','một trăm rưỡi','moht chahm zoo-uh-ee','150 (thousand)','Rưỡi = and a half.'],
+['h1','h','Bao nhiêu tiền?','bow nyew tyen','How much?',''],
+['h2','h','Cái này bao nhiêu?','kai nay bow nyew','How much is this?',''],
+['h3','h','Mắc quá!','mahk kwah','Too expensive! (South)',''],
+['h4','h','Đắt quá!','daht kwah','Too expensive! (North)',''],
+['h5','h','Bớt đi','buht dee','Lower it a bit',''],
+['h6','h','Tôi trả…','toy chah','I\'ll pay…',''],
+['h7','h','Thôi, cảm ơn','toy, kahm uhn','No thanks, I\'m good','Your walk-away line. Often gets you a better price.'],
+['f1','f','Ngon quá!','ngawn kwah','So delicious!','Say it at every meal.'],
+['f2','f','Món này là món gì?','mawn nay lah mawn zee','What dish is this?',''],
+['f3','f','Ở đây món gì ngon nhất?','uh day mawn zee ngawn nyuht','What\'s the best dish here?',''],
+['f4','f','Cho em một tô phở bò','chaw em moht toh fuh baw','A bowl of beef pho, please','Tô in the South, bát in the North.'],
+['f5','f','Ăn ở đây','ahn uh day','To eat here',''],
+['f6','f','Mang về','mahng vay','To take away',''],
+['f7','f','Không cay','khom kai','Not spicy',''],
+['f8','f','Cay một chút','kai moht choot','A little spicy',''],
+['f9','f','Tính tiền!','ting tyen','The bill, please! (South)','Em ơi, tính tiền!'],
+['f10','f','Tôi no rồi','toy naw zoy','I\'m full',''],
+['k1','k','Một, hai, ba, dô!','moht, hai, bah, YO!','One, two, three, cheers!','Everyone shouts and clinks. Hanoi says "zo".'],
+['k2','k','Trăm phần trăm!','chahm fuhn chahm','100%! Bottoms up!',''],
+['k3','k','Cho em hai chai bia','chaw em hai chai bee-uh','Two bottles of beer, please',''],
+['k4','k','Thêm một chai nữa','taym moht chai nuh-uh','One more bottle',''],
+['k5','k','Uống đi!','wohng dee','Drink!',''],
+['k6','k','Vui quá!','voo-ee kwah','This is so fun!',''],
+['k7','k','Thôi, em say rồi!','toy, em say zoy','No more, I\'m drunk already!',''],
+['k8','k','Đi nhậu không?','dee nyuh-oh khom','Want to go drinking?',''],
+['d1','d','… ở đâu?','… uh doh','Where is…?',''],
+['d2','d','Đường này đi … phải không?','duh-uhng nay dee … fai khom','Does this road go to…?','A yes/no question. Listen for phải (yes) or không.'],
+['d3','d','Đi … đường nào?','dee … duh-uhng now','Which way to…?',''],
+['d4','d','Có xa không?','kaw sah khom','Is it far?',''],
+['d5','d','Bao nhiêu cây số?','bow nyew kay soh','How many kilometers?',''],
+['d6','d','Vẽ giúp tôi được không?','veh zoop toy duhk khom','Can you draw it for me?','Hand them your notebook.'],
+['d7','d','Tôi bị lạc rồi','toy bee lahk zoy','I\'m lost',''],
+['d8','d','đi thẳng','dee tahng','go straight',''],
+['d9','d','quẹo trái','kweh-oh chai','turn left (South)',''],
+['d10','d','quẹo phải','kweh-oh fai','turn right (South)',''],
+['d11','d','rẽ trái / rẽ phải','zeh chai / zeh fai','turn left / turn right (North)',''],
+['d12','d','quay lại','kway lie','turn back',''],
+['d13','d','ở đây','uh day','here',''],
+['d14','d','ở kia / đằng kia','uh kee-uh / dahng kee-uh','over there',''],
+['d15','d','gần','guhn','near',''],
+['d16','d','xa','sah','far',''],
+['d17','d','ngã ba','ngah bah','fork / T-junction',''],
+['d18','d','ngã tư','ngah tuh','crossroads',''],
+['d19','d','cầu','koh','bridge',''],
+['d20','d','sông','shohng','river',''],
+['d21','d','núi','noo-ee','mountain',''],
+['d22','d','chợ','chuh','market','A great landmark.'],
+['d23','d','làng','lahng','village',''],
+['d24','d','bản','bahn','mountain village',''],
+['d25','d','thị trấn','tee chuhn','town',''],
+['d26','d','thành phố','tahng foh','city',''],
+['d27','d','tỉnh','ting','province',''],
+['d28','d','bắc / nam','bahk / nahm','north / south',''],
+['d29','d','đông / tây','dohng / tay','east / west',''],
+['d30','d','Cây xăng ở đâu?','kay sahng uh doh','Where\'s a gas station?',''],
+['o1','o','nhà nghỉ','nyah ngee','guesthouse (cheap, everywhere)',''],
+['o2','o','khách sạn','khaik sahn','hotel (fancier)',''],
+['o3','o','Còn phòng không?','kawn fawng khom','Any rooms free?',''],
+['o4','o','Bao nhiêu một đêm?','bow nyew moht dem','How much per night?',''],
+['o5','o','Mấy giờ trả phòng?','may zuh chah fawng','What time is checkout?',''],
+['o6','o','Có nước nóng không?','kaw nuhk nawng khom','Is there hot water?',''],
+['o7','o','hộ chiếu','hoh chyew','passport','They\'ll ask for it to register you.'],
+['c1','c','Bạn bao nhiêu tuổi?','bahn bow nyew too-ee','How old are you?',''],
+['c2','c','Bạn có gia đình chưa?','bahn kaw zah ding chuh-uh','Are you married?',''],
+['c3','c','Chưa','chuh-uh','Not yet',''],
+['c4','c','Bạn làm nghề gì?','bahn lahm ngay zee','What do you do?',''],
+['c5','c','Tôi là sinh viên','toy lah sing vyen','I\'m a student',''],
+['c6','c','Xin lỗi, tôi không hiểu','sin loy, toy khom hyew','Sorry, I don\'t understand',''],
+['c7','c','Tôi đi với bạn','toy dee vuh-ee bahn','I\'m traveling with a friend',''],
+['c8','c','Chụp hình được không?','choop hing duhk khom','Can I take a photo? (South)','Chụp ảnh in the North.'],
+['c9','c','Quay video được không?','kway video duhk khom','Can I film?','Ask before you vlog someone.'],
+['c10','c','Thôi, em đi nha. Hẹn gặp lại!','toy, em dee nah. hen gahp lie','OK, I\'m heading off. See you again!','Your exit line.'],
+['x1','x','Ừ','uh','Yeah (to friends or younger people only)','Never to elders. Use dạ.'],
+['x2','x','Vậy hả?','vay hah','Oh really? (South)','Your main reaction to anything.'],
+['x3','x','Thế à?','teh ah','Oh really? (North)',''],
+['x4','x','Thật hả?','tuht hah','For real?',''],
+['x5','x','Hay quá!','hai kwah','That\'s cool! / Interesting!',''],
+['x6','x','Hả?','hah','Huh?','If they say it to you, repeat yourself slower.'],
+['x7','x','Đẹp quá!','dep kwah','Beautiful!',''],
+['x8','x','Trời ơi!','choy uh-ee','Oh my god!',''],
+['x9','x','Chết rồi!','chet zoy','Oh no! (lit. dead already)',''],
+['x10','x','Hiểu rồi','hyew zoy','Got it',''],
+['x11','x','Bình thường','bing tuh-uhng','Normal / so-so',''],
+['x12','x','Cũng được','koong duhk','It\'s alright',''],
+['l1','l','Đi đâu vậy?','dee doh vay','Where you going? (just means "hey")','Answer: Đi chơi. Hanoi says Đi đâu đấy?'],
+['l2','l','Đi chơi','dee choy','Out and about',''],
+['l3','l','Ăn cơm chưa?','ahn kuhm chuh-uh','Have you eaten? (a greeting)','Answer: Ăn rồi or Chưa.'],
+['l4','l','Ăn rồi','ahn zoy','Already ate',''],
+['l5','l','Mấy tuổi?','may too-ee','How old are you?','They\'re working out which pronoun to use.'],
+['l6','l','Lương bao nhiêu?','luh-uhng bow nyew','How much do you earn?','Normal question. Laugh it off.'],
+['l7','l','Sinh viên, không có tiền!','sing vyen, khom kaw tyen','Student, no money!',''],
+['l8','l','Mập quá! / Béo quá!','muhp kwah / beh-oh kwah','You\'re so big! (South / North)','An observation, not an insult.'],
+['l9','l','Nói tiếng Việt giỏi quá!','noy tyeng vyet zoy kwah','Your Vietnamese is great!','Be modest back.'],
+['l10','l','Dạ, chưa giỏi đâu','yah, chuh-uh zoy doh','Not good yet',''],
+['l11','l','Ngồi đây!','ngoy day','Sit here!','You\'re invited in. Sit.'],
+['l12','l','Chụp chung nha!','choop choong nah','Let\'s take a photo together!','Answer: Dạ, được!']
+];
+const CARDS=RAW.map(r=>({id:r[0],deck:r[1],vi:r[2],say:r[3],en:r[4],note:r[5]}));
+const BYID=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+/* interleaved introduction order: round-robin across decks */
+const ORDER=(()=>{const g={};CARDS.forEach(c=>(g[c.deck]=g[c.deck]||[]).push(c));const ks=Object.keys(g);const out=[];let i=0,left=CARDS.length;while(left){for(const k of ks){if(g[k][i]){out.push(g[k][i]);left--}}i++}return out})();
+
+/* ---------- state ---------- */
+const KEY='hoc-tieng-viet-v1';
+const fresh=()=>({cards:{},day:'',newToday:0,updated:0,perDay:40,voice:'',region:'S',merge:false,tone:{},num:{n:0,ok:0},streak:0,lastStudy:''});
+let S=fresh();
+try{const j=localStorage.getItem(KEY);if(j)S=Object.assign(fresh(),JSON.parse(j))}catch(e){}
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dstr(new Date());
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dstr(d)};
+function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function rollDay(){if(S.day!==today()){S.day=today();S.newToday=0}}
+rollDay();
+
+/* ---------- audio ---------- */
+const viVoices=()=>{try{return speechSynthesis.getVoices().filter(v=>/^vi/i.test(v.lang))}catch(e){return[]}};
+let unlocked=false,utt=null;
+function unlock(){if(unlocked)return;unlocked=true;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{const a=new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');a.play().catch(()=>{})}catch(e){}}
+function speak(text,slow){
+  text=String(text).replace(/…/g,' ').replace(/\s*\/\s*/g,'. ');
+  unlock();
+  if(!('speechSynthesis' in window)){$('soundTip').classList.remove('hide');return}
+  const ss=speechSynthesis;
+  try{if(ss.speaking||ss.pending)ss.cancel()}catch(e){}
+  const u=new SpeechSynthesisUtterance(text),vs=viVoices();
+  const v=vs.find(x=>x.voiceURI===S.voice)||vs.find(x=>/vi[-_]VN/i.test(x.lang))||vs[0];
+  if(v){u.voice=v;u.lang=v.lang}else u.lang='vi-VN';
+  u.rate=slow?0.5:0.85;utt=u;
+  try{ss.resume()}catch(e){}
+  ss.speak(u)}
+const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const playBtns=(t,cls)=>`<button class="play ${cls||''}" data-say="${esc(t)}">${PLAY}Play</button><button data-slow="${esc(t)}">Slow</button>`;
+document.addEventListener('click',e=>{const a=e.target.closest('[data-say]');if(a){speak(a.dataset.say);return}const b=e.target.closest('[data-slow]');if(b)speak(b.dataset.slow,true)});
+
+/* ---------- scheduler ---------- */
+const MIN=6e4,DAY=864e5,STEPS=[1,10,60];
+function sched(c,g){
+  const n=Object.assign({},c),now=Date.now();n.reps=(c.reps||0)+1;
+  if(!c.s){n.s='learn';n.step=0;n.due=now+STEPS[0]*MIN;n.ease=2.5;return n}
+  if(c.s==='learn'){
+    if(g===0){n.step=0;n.due=now+STEPS[0]*MIN}
+    else if(g===1){n.due=now+STEPS[c.step]*MIN*1.5}
+    else if(g===3){n.s='rev';n.ivl=2;n.due=now+2*DAY}
+    else{n.step=c.step+1;if(n.step>=STEPS.length){n.s='rev';n.ivl=n.ivl?Math.max(1,n.ivl):1;n.due=now+n.ivl*DAY}else n.due=now+STEPS[n.step]*MIN}
+    return n}
+  const e=c.ease||2.5;
+  if(g===0){n.lapses=(c.lapses||0)+1;n.ease=Math.max(1.3,e-0.2);n.s='learn';n.step=1;n.due=now+STEPS[1]*MIN;n.ivl=Math.max(1,c.ivl*0.5);return n}
+  const iv=g===1?c.ivl*1.2:g===2?c.ivl*e:c.ivl*e*1.3;
+  n.ease=g===1?Math.max(1.3,e-0.15):g===3?e+0.15:e;
+  n.ivl=Math.max(c.ivl+(g>1?1:0),iv);n.due=now+n.ivl*DAY;return n}
+const fmt=ms=>ms<3600e3?Math.max(1,Math.round(ms/MIN))+'m':ms<DAY?Math.round(ms/3600e3)+'h':Math.round(ms/DAY)+'d';
+
+/* ---------- study ---------- */
+const $=id=>document.getElementById(id);
+let cur=null,revealed=false,lastId='',cram=null;
+function counts(){const now=Date.now();let due=0,known=0;for(const c of CARDS){const s=S.cards[c.id];if(!s)continue;if(s.due<=now)due++;if(s.s==='rev')known++}
+  const newLeft=Math.max(0,Math.min(S.perDay-S.newToday,CARDS.filter(c=>!S.cards[c.id]).length));return{due,known,newLeft}}
+function stats(){rollDay();const k=counts();$('stDue').textContent=k.due;$('stNew').textContent=k.newLeft;$('stKnown').textContent=k.known;$('stTotal').textContent=CARDS.length;
+  const t=new Date();t.setHours(0,0,0,0);const d=Math.round((new Date(2026,11,19)-t)/DAY);$('stLand').textContent=d>0?d:'0';$('stLandL').textContent=d>0?'days to Saigon':'Chúc may mắn!'}
+function pick(){
+  const now=Date.now(),st=S.cards;
+  const learn=CARDS.filter(c=>st[c.id]&&st[c.id].s==='learn'&&st[c.id].due<=now).sort((a,b)=>st[a.id].due-st[b.id].due);
+  if(learn.length){const p=learn.find(c=>c.id!==lastId)||learn[0];return{c:p}}
+  const rev=CARDS.filter(c=>st[c.id]&&st[c.id].s==='rev'&&st[c.id].due<=now&&c.id!==lastId);
+  const nw=S.perDay-S.newToday>0?ORDER.filter(c=>!st[c.id]):[];
+  if(rev.length&&(!nw.length||Math.random()<0.67))return{c:rev[Math.floor(Math.random()*rev.length)]};
+  if(nw.length)return{c:nw[0],isNew:true};
+  return null}
+function prompt(c){const s=S.cards[c.id];return s&&s.s==='rev'&&s.reps%3===2?'listen':'say'}
+function head(c,label){return `<div class="tag"><i>${esc(DECKS[c.deck])}</i><span>${label}</span></div>`}
+function renderStudy(auto){
+  stats();const box=$('card');revealed=false;
+  if(cram){return renderCram(auto)}
+  cur=pick();
+  if(!cur){
+    const st=S.cards,up=CARDS.filter(c=>st[c.id]&&st[c.id].s==='learn').map(c=>st[c.id].due).sort((a,b)=>a-b)[0];
+    box.innerHTML=`<p class="vi">Xong rồi!</p><p class="en">You're done for now.</p>`+
+      (up?`<p class="hint">Next card comes back in ${fmt(up-Date.now())}. Come back then, or keep going.</p><div class="row"><button class="pri big" id="ahead">Study ahead</button></div>`:`<p class="hint">Every due card is cleared. Add 10 more new cards, drill your ear in Tones, or run a Scene.</p>`);
+    const a=$('ahead');if(a)a.onclick=()=>{const c=CARDS.filter(x=>st[x.id]&&st[x.id].s==='learn').sort((x,y)=>st[x.id].due-st[y.id].due)[0];if(c){st[c.id].due=Date.now();renderStudy(true)}};
+    return}
+  const c=cur.c;
+  if(cur.isNew){
+    box.innerHTML=head(c,'New phrase')+`<p class="vi">${esc(c.vi)}</p><p class="say">“${esc(c.say)}”</p><p class="en">${esc(c.en)}</p>${c.note?`<p class="note">${esc(c.note)}</p>`:''}
+    <div class="row">${playBtns(c.vi,'pri')}</div><p class="hint">Play it, then say it out loud 3 times, copying the melody, not just the letters.</p>
+    <div class="row spacer"><button class="pri big grow" id="gotNew">I said it 3 times. Next</button></div>`;
+    if(auto)speak(c.vi);
+    $('gotNew').onclick=()=>grade(2);return}
+  const mode=prompt(c);
+  if(mode==='listen'){
+    box.innerHTML=head(c,'Listen')+`<p class="en">What does this mean?</p><div class="row">${playBtns(c.vi,'pri big')}</div><p class="hint">Say the meaning out loud, then reveal.</p><div class="row spacer"><button class="big grow" id="rev">Reveal (space)</button></div>`;
+    if(auto)speak(c.vi)}
+  else{
+    box.innerHTML=head(c,'Say it in Vietnamese')+`<p class="en">${esc(c.en)}</p><p class="hint">Say it out loud first. Then reveal and check.</p><div class="row spacer"><button class="big grow" id="rev">Reveal (space)</button></div>`}
+  $('rev').onclick=reveal}
+function reveal(){
+  if(!cur||revealed)return;revealed=true;const c=cur.c,s=S.cards[c.id];
+  const iv=[0,1,2,3].map(g=>fmt(sched(s,g).due-Date.now()));
+  $('card').innerHTML=head(c,'Check yourself')+`<p class="vi">${esc(c.vi)}</p><p class="say">“${esc(c.say)}”</p><p class="en">${esc(c.en)}</p>${c.note?`<p class="note">${esc(c.note)}</p>`:''}<div class="row">${playBtns(c.vi)}</div>
+  <div class="grades">${['Again','Hard','Good','Easy'].map((n,g)=>`<button class="g${g}" data-g="${g}">${n}<small>${iv[g]}</small></button>`).join('')}</div>`;
+  speak(c.vi);
+  $('card').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(+b.dataset.g))}
+function grade(g){
+  if(!cur)return;const c=cur.c;rollDay();
+  if(cur.isNew)S.newToday++;
+  S.cards[c.id]=sched(S.cards[c.id]||{},g);lastId=c.id;
+  if(S.lastStudy!==today()){S.streak=S.lastStudy===yesterday()?(S.streak||0)+1:1;S.lastStudy=today()}
+  save();renderStudy(true)}
+/* cram: everything seen (or everything), no schedule changes */
+let ci=0;
+function renderCram(auto){
+  const box=$('card');if(ci>=cram.length){box.innerHTML=`<p class="vi">Cram done!</p><p class="en">${cram.length} phrases run through.</p><div class="row"><button class="pri big" id="endCram">Back to study</button></div>`;$('endCram').onclick=endCram;return}
+  const c=cram[ci];
+  if(!revealed){box.innerHTML=head(c,`Cram ${ci+1} / ${cram.length}`)+`<p class="en">${esc(c.en)}</p><p class="hint">Say it out loud, then reveal.</p><div class="row spacer"><button class="big grow" id="rev">Reveal (space)</button><button id="endCram">Exit cram</button></div>`;
+    $('rev').onclick=()=>{revealed=true;renderCram(true)}}
+  else{box.innerHTML=head(c,`Cram ${ci+1} / ${cram.length}`)+`<p class="vi">${esc(c.vi)}</p><p class="say">“${esc(c.say)}”</p><p class="en">${esc(c.en)}</p><div class="row">${playBtns(c.vi)}</div>
+    <div class="grades" style="grid-template-columns:1fr 1fr"><button class="g0" id="miss">Missed it</button><button class="g2" id="hit">Got it</button></div><div class="row"><button id="endCram">Exit cram</button></div>`;
+    if(auto)speak(c.vi);
+    $('miss').onclick=()=>{cram.splice(Math.min(cram.length,ci+4),0,c);ci++;revealed=false;renderCram()};
+    $('hit').onclick=()=>{ci++;revealed=false;renderCram()}}
+  $('endCram').onclick=endCram}
+function endCram(){cram=null;$('cramBtn').textContent='Cram mode';renderStudy()}
+$('cramBtn').onclick=()=>{if(cram){endCram();return}const seen=CARDS.filter(c=>S.cards[c.id]);cram=(seen.length?seen:CARDS.slice()).sort(()=>Math.random()-0.5);ci=0;revealed=false;$('cramBtn').textContent='Exit cram';renderStudy()};
+$('moreBtn').onclick=()=>{S.newToday=Math.max(0,S.newToday-10);save();renderStudy(true)};
+document.addEventListener('keydown',e=>{if(location.hash&&location.hash!=='#study')return;if(e.target.matches('input,select,textarea'))return;
+  if(e.key===' '&&!revealed){e.preventDefault();const r=$('rev');if(r)r.click();else{const n=$('gotNew');if(n)n.click()}}
+  else if(revealed&&!cram&&'1234'.includes(e.key)){grade(+e.key-1)}});
+
+/* ---------- tones ---------- */
+const TN=[{k:'ngang',m:'',ex:'ma',p:'M4 8 L44 8'},{k:'huyền',m:'̀',ex:'mà',p:'M4 10 L44 22'},{k:'sắc',m:'́',ex:'má',p:'M4 18 L44 4'},{k:'hỏi',m:'̉',ex:'mả',p:'M4 10 Q20 28 44 12'},{k:'ngã',m:'̃',ex:'mã',p:'M4 14 L20 10 M26 16 L44 4'},{k:'nặng',m:'̣',ex:'mạ',p:'M4 14 L24 23'}];
+const toneOf=w=>{const d=w.normalize('NFD');for(let i=1;i<6;i++)if(d.includes(TN[i].m))return i;return 0};
+const WORDS=[...new Set(CARDS.flatMap(c=>c.vi.toLowerCase().split(/[^\p{L}]+/u)).filter(w=>w&&!['race','video','homestay'].includes(w)))];
+const LADDERS=['ma','ba','la','ca'].map(b=>[b,b.replace('a','à'),b.replace('a','á'),b.replace('a','ả'),b.replace('a','ã'),b.replace('a','ạ')]);
+let tSet='words',tCur=null,tDone=false,tRun={n:0,ok:0};
+$('toneBtns').innerHTML=TN.map((t,i)=>`<button data-t="${i}"><svg viewBox="0 0 48 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="${t.p}"/>${i===5?'<circle cx="26" cy="25" r="2.5" fill="currentColor"/>':''}</svg><b>${t.ex}</b><small>${t.k}</small></button>`).join('');
+function toneNew(auto){
+  if(tSet==='words'){const w=WORDS[Math.floor(Math.random()*WORDS.length)];tCur={w,t:toneOf(w)}}
+  else{const L=LADDERS[Math.floor(Math.random()*LADDERS.length)],i=Math.floor(Math.random()*6);tCur={w:L[i],t:i}}
+  tDone=false;$('toneFb').textContent='';$('toneFb').className='fb';$('toneNext').classList.add('hide');
+  $('toneBtns').querySelectorAll('button').forEach(b=>b.className='');
+  if(auto)speak(tCur.w,Math.random()<0.3)}
+function toneAcc(){$('toneAcc').innerHTML=TN.map((t,i)=>{const r=S.tone[i]||{n:0,ok:0},p=r.n?Math.round(100*r.ok/r.n):0;return `<li><span>${t.k}</span><div class="bar"><i style="width:${p}%"></i></div><span>${r.n?p+'%':'–'}</span></li>`}).join('');
+  $('toneScore').textContent=tRun.n?`${tRun.ok}/${tRun.n} this round`:''}
+$('toneBtns').onclick=e=>{const b=e.target.closest('[data-t]');if(!b||tDone||!tCur)return;
+  const a=+b.dataset.t,t=tCur.t,ok=a===t||(S.merge&&a>=3&&a<=4&&t>=3&&t<=4);
+  tDone=true;tRun.n++;if(ok)tRun.ok++;const r=S.tone[t]||{n:0,ok:0};r.n++;if(ok)r.ok++;S.tone[t]=r;save();
+  b.className=ok?'right':'wrong';$('toneBtns').querySelector(`[data-t="${t}"]`).className='right';
+  $('toneFb').textContent=(ok?'Đúng rồi! ':'Not quite. ')+`“${tCur.w}” is ${TN[t].k}.`;$('toneFb').className='fb '+(ok?'ok':'no');
+  $('toneNext').classList.remove('hide');speak(tCur.w);toneAcc()};
+$('tonePlay').onclick=()=>{if(!tCur||tDone)toneNew(true);else speak(tCur.w)};
+$('toneSlow').onclick=()=>{if(!tCur)toneNew(false);speak(tCur.w,true)};
+$('toneNext').onclick=()=>toneNew(true);
+$('toneSet').onclick=e=>{const b=e.target.closest('[data-ts]');if(!b)return;tSet=b.dataset.ts;$('toneSet').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));toneNew(false)};
+$('merge').checked=!!S.merge;$('merge').onchange=e=>{S.merge=e.target.checked;save()};
+
+/* ---------- numbers ---------- */
+const DG=['không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
+function u1000(n,force){const h=Math.floor(n/100),t=Math.floor(n/10)%10,u=n%10,w=[];
+  if(h>0||force)w.push(DG[h],'trăm');
+  if(t===0){if(u>0){if(h>0||force)w.push(S.region==='N'?'linh':'lẻ');w.push(DG[u])}}
+  else if(t===1){w.push('mười');if(u===5)w.push('lăm');else if(u>0)w.push(DG[u])}
+  else{w.push(DG[t],'mươi');if(u===1)w.push('mốt');else if(u===4)w.push('tư');else if(u===5)w.push('lăm');else if(u>0)w.push(DG[u])}
+  return w.join(' ')}
+function numVi(n){if(n===0)return'không';const m=Math.floor(n/1e6),k=Math.floor(n/1000)%1000,r=n%1000,w=[];
+  if(m)w.push(u1000(m,false),'triệu');if(k)w.push(u1000(k,m>0&&k<100),S.region==='N'?'nghìn':'ngàn');if(r)w.push(u1000(r,(m||k)>0&&r<100));return w.join(' ')}
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+let nMode='listen',nLvl=2,nCur=0,nDone=false;
+function genNum(){if(nLvl===0)return ri(0,100);if(nLvl===1)return ri(100,999);
+  if(nLvl===2)return Math.random()<0.5?ri(1,19)*5000:ri(10,99)*10000;
+  return ri(1,9)*1e6+(Math.random()<0.3?0:ri(1,9)*1e5)}
+const inK=()=>nLvl>=2;
+function numNew(auto){nCur=genNum();nDone=false;$('numFb').textContent='';$('numWords').classList.add('hide');
+  const body=$('numBody');
+  if(nMode==='listen'){body.innerHTML=`<p class="en">Listen, then type the number.</p><div class="row">${'<button class="play pri big" id="nPlay">'+PLAY+'Play</button><button id="nSlow">Slow</button>'}</div>
+    <form class="numin" id="nForm"><input id="nIn" inputmode="numeric" autocomplete="off" aria-label="Number you heard">${inK()?'<span>,000</span>':''}<button class="pri" type="submit">Check</button></form>`;
+    $('nPlay').onclick=()=>speak(numVi(nCur));$('nSlow').onclick=()=>speak(numVi(nCur),true);
+    $('nForm').onsubmit=e=>{e.preventDefault();if(nDone)return;const v=parseInt($('nIn').value.replace(/\D/g,''),10),want=inK()?nCur/1000:nCur;nDone=true;const ok=v===want;
+      S.num.n++;if(ok)S.num.ok++;save();$('numFb').textContent=ok?'Đúng rồi!':`It was ${nCur.toLocaleString('en-US')}.`;$('numFb').className='fb '+(ok?'ok':'no');showWords();speak(numVi(nCur))};
+    if(auto)speak(numVi(nCur))}
+  else{body.innerHTML=`<p class="hint">Say this out loud in Vietnamese, then reveal.</p><p class="vi">${nCur.toLocaleString('en-US')}</p><div class="row"><button class="big" id="nRev">Reveal</button></div>`;
+    $('nRev').onclick=()=>{showWords();speak(numVi(nCur))}}
+  numScore()}
+function showWords(){$('numWords').textContent=numVi(nCur);$('numWords').classList.remove('hide')}
+function numScore(){$('numScore').textContent=S.num.n?`${Math.round(100*S.num.ok/S.num.n)}% right so far`:''}
+$('numNext').onclick=()=>numNew(true);
+$('numMode').onclick=e=>{const b=e.target.closest('[data-nm]');if(!b)return;nMode=b.dataset.nm;$('numMode').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));numNew(false)};
+$('numLvl').onclick=e=>{const b=e.target.closest('[data-nl]');if(!b)return;nLvl=+b.dataset.nl;$('numLvl').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));numNew(false)};
+
+/* ---------- scenes ---------- */
+const SC=[
+ {t:'Pho stall',who:'Chị bán phở, the pho seller',st:[
+  {q:'r',vi:'Em ơi, ăn gì?',en:'What\'ll you have?',o:[['Cho em một tô phở bò.','One bowl of beef pho, please.',1],['Em là người Mỹ.','I\'m American.',0],['Còn phòng không?','Any rooms free?',0]]},
+  {q:'r',vi:'Ăn ở đây hay mang về?',en:'Eating here or taking away?',o:[['Ăn ở đây.','Eating here.',1],['Đi thẳng.','Go straight.',0],['Mắc quá!','Too expensive!',0]]},
+  {q:'r',vi:'Ăn cay không?',en:'Do you eat spicy?',o:[['Cay một chút.','A little spicy.',1],['Không cay.','Not spicy.',1],['Tôi bị lạc rồi.','I\'m lost.',0]]},
+  {q:'g',you:'Ngon quá! Chị ơi, tính tiền.',youEn:'Delicious! The bill, please.',vi:'Năm mươi lăm ngàn em.',en:'55,000.',ask:'How much?',o:[['55,000',1],['15,000',0],['50,000',0]]},
+  {q:'r',vi:'Cảm ơn em nha!',en:'Thanks!',o:[['Dạ, cảm ơn chị!','Thank you!',1],['Ừ.','Yeah. (too casual for an older woman)',0],['Bao nhiêu cây số?','How many km?',0]]}]},
+ {t:'Drinking spot',who:'Anh, a guy at the next table',st:[
+  {q:'r',vi:'Ê, ngồi đây! Uống bia không?',en:'Hey, sit here! Want a beer?',o:[['Dạ, được! Cảm ơn anh.','Sure! Thanks.',1],['Nhà vệ sinh ở đâu?','Where\'s the toilet?',0],['Bớt đi.','Lower the price.',0]]},
+  {q:'r',vi:'Em là người nước nào?',en:'What country are you from?',o:[['Em là người Mỹ.','I\'m American.',1],['Em là sinh viên.','I\'m a student.',0],['Đi chơi.','Out and about.',0]]},
+  {q:'r',vi:'Một, hai, ba, dô!',en:'One, two, three, cheers!',o:[['Dô!','Cheers!',1],['Không sao.','No worries.',0],['Tạm biệt.','Goodbye.',0]]},
+  {q:'r',vi:'Em làm nghề gì?',en:'What do you do?',o:[['Em là sinh viên.','I\'m a student.',1],['Em đi xe máy.','I ride a motorbike.',0],['Ăn ở đây.','Eating here.',0]]},
+  {q:'r',vi:'Trăm phần trăm nha!',en:'Bottoms up!',o:[['Trăm phần trăm!','Bottoms up!',1],['Mang về.','Take away.',0],['Quay lại.','Turn back.',0]]},
+  {q:'r',vi:'Uống nữa đi!',en:'Drink more!',o:[['Thôi, em say rồi!','No more, I\'m drunk already!',1],['Còn phòng không?','Any rooms?',0],['Gần.','Near.',0]]}]},
+ {t:'Asking the way',who:'Chú, a man at a gas station',st:[
+  {q:'g',you:'Chú ơi, đường này đi Đà Lạt phải không?',youEn:'Does this road go to Đà Lạt?',vi:'Phải. Đi thẳng khoảng hai mươi cây số, rồi quẹo trái.',en:'Yes. Go straight about 20 km, then turn left.',ask:'What do you do?',o:[['Straight about 20 km, then left',1],['Straight about 2 km, then right',0],['Turn back, then left',0]]},
+  {q:'g',you:'Đi Mũi Né đường nào?',youEn:'Which way to Mũi Né?',vi:'Quay lại, tới ngã tư thì quẹo phải.',en:'Turn back. At the crossroads, turn right.',ask:'What do you do?',o:[['Turn back, then right at the crossroads',1],['Straight to the fork, then left',0],['It\'s right here',0]]},
+  {q:'g',you:'Có xa không chú?',youEn:'Is it far?',vi:'Không xa, gần lắm. Khoảng năm cây số.',en:'Not far, very close. About 5 km.',ask:'How far?',o:[['About 5 km, close',1],['About 50 km, far',0],['About 15 km',0]]},
+  {q:'r',vi:'Đi cẩn thận nha!',en:'Ride safe!',o:[['Dạ, cảm ơn chú!','Thank you!',1],['Mắc quá!','Too expensive!',0],['Hả?','Huh?',0]]}]},
+ {t:'Guesthouse',who:'Chị, the owner',st:[
+  {q:'r',you:'Chị ơi, còn phòng không?',youEn:'Any rooms free?',vi:'Còn em. Mấy người?',en:'Yes. How many people?',o:[['Hai người.','Two people.',1],['Hai đêm.','Two nights.',0],['Hai chai bia.','Two bottles of beer.',0]]},
+  {q:'r',vi:'Ở mấy đêm?',en:'How many nights?',o:[['Một đêm.','One night.',1],['Một người.','One person.',0],['Một trăm.','One hundred.',0]]},
+  {q:'g',you:'Bao nhiêu một đêm?',youEn:'How much per night?',vi:'Hai trăm năm mươi ngàn.',en:'250,000.',ask:'How much per night?',o:[['250,000',1],['200,000',0],['150,000',0]]},
+  {q:'g',vi:'Cho chị xem hộ chiếu nha.',en:'Let me see your passport.',ask:'What does she want?',o:[['Your passport',1],['Payment now',0],['Your name',0]]},
+  {q:'g',you:'Mấy giờ trả phòng?',youEn:'What time is checkout?',vi:'Mười hai giờ trưa.',en:'12 noon.',ask:'When is checkout?',o:[['12 noon',1],['10 a.m.',0],['2 p.m.',0]]}]},
+ {t:'Roadside chat',who:'Cô, a woman selling drinks',st:[
+  {q:'r',vi:'Đi đâu vậy?',en:'Where you headed? (just "hi")',o:[['Đi chơi.','Out and about.',1],['Đi thẳng.','Go straight.',0],['Ở đây.','Here.',0]]},
+  {q:'r',vi:'Ăn cơm chưa?',en:'Have you eaten?',o:[['Dạ, ăn rồi.','Yes, I already ate.',1],['Dạ, chưa.','Not yet.',1],['Dạ, hai người.','Two people.',0]]},
+  {q:'r',vi:'Con mấy tuổi?',en:'How old are you? (she calls you con, "child")',o:[['Dạ, con … tuổi.','I\'m … years old. (fill in your age)',1],['Dạ, con là người Mỹ.','I\'m American.',0],['Dạ, mười giờ.','Ten o\'clock.',0]]},
+  {q:'r',vi:'Có gia đình chưa?',en:'Are you married?',o:[['Dạ, chưa.','Not yet.',1],['Dạ, ngon quá.','Delicious.',0],['Dạ, gần.','Close.',0]]},
+  {q:'r',vi:'Nói tiếng Việt giỏi quá!',en:'Your Vietnamese is great!',o:[['Dạ, chưa giỏi đâu.','Not good yet.',1],['Dạ, mắc quá.','Too expensive.',0],['Dạ, không cay.','Not spicy.',0]]},
+  {q:'r',vi:'Chụp chung nha!',en:'Let\'s take a photo together!',o:[['Dạ, được!','Sure!',1],['Dạ, mang về.','Take away.',0],['Dạ, quay lại.','Turn back.',0]]}]},
+ {t:'Market haggle',who:'Chị, a stall seller',st:[
+  {q:'g',you:'Cái này bao nhiêu?',youEn:'How much is this?',vi:'Hai trăm ngàn.',en:'200,000.',ask:'How much?',o:[['200,000',1],['20,000',0],['2,000,000',0]]},
+  {q:'r',vi:'Mua đi em!',en:'Buy it!',o:[['Mắc quá! Bớt đi chị.','Too expensive! Lower it.',1],['Ngon quá!','Delicious!',0],['Còn phòng không?','Any rooms?',0]]},
+  {q:'g',vi:'Thôi, một trăm tám mươi ngàn.',en:'OK, 180,000.',ask:'Her new price?',o:[['180,000',1],['108,000',0],['80,000',0]]},
+  {q:'r',vi:'Được không em?',en:'OK?',o:[['Một trăm rưỡi được không?','How about 150,000?',1],['Một trăm được không?','How about 100,000?',1],['Mấy giờ trả phòng?','What time is checkout?',0]]},
+  {q:'g',vi:'Thôi được, một trăm sáu chục.',en:'Fine, 160.',ask:'Her final price?',o:[['160,000',1],['600,000',0],['106,000',0]]}]}
+];
+let scI=0,stI=0,scShow=false,scDone=false,scOrder=[];
+$('sceneChips').innerHTML=SC.map((s,i)=>`<button data-sc="${i}" aria-pressed="${i===0}">${esc(s.t)}</button>`).join('');
+$('sceneChips').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b)return;scI=+b.dataset.sc;stI=0;$('sceneChips').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderScene(true)};
+function renderScene(auto){
+  const sc=SC[scI],box=$('sceneCard');scDone=false;
+  if(stI>=sc.st.length){box.innerHTML=`<p class="vi">Xong!</p><p class="en">Scene complete.</p><p class="hint">Run it again and say every reply out loud before you tap it.</p><div class="row"><button class="pri big" id="scAgain">Play again</button>${scI<SC.length-1?'<button class="big" id="scNext">Next scene</button>':''}</div>`;
+    $('scAgain').onclick=()=>{stI=0;renderScene(true)};const n=$('scNext');if(n)n.onclick=()=>{$('sceneChips').querySelectorAll('button')[scI+1].click()};return}
+  const s=sc.st[stI];scOrder=s.o.map((_,i)=>i).sort(()=>Math.random()-0.5);
+  box.innerHTML=`<div class="tag"><i>${esc(sc.t)}</i><span>${stI+1} / ${sc.st.length}</span></div>`+
+   (s.you?`<div class="you"><p class="hint" style="margin:0">You say</p><b>${esc(s.you)}</b><div style="font-size:14px;color:var(--mute)">${esc(s.youEn)}</div><div class="row" style="margin-top:6px">${playBtns(s.you)}</div></div>`:'')+
+   `<p class="who">${esc(sc.who)}</p><div class="bubble"><div class="row">${playBtns(s.vi,'pri')}<button id="scTxt">${scShow?'Hide text':'Show text'}</button></div><p class="vi ${scShow?'':'hide'}" id="scVi" style="margin-top:8px">${esc(s.vi)}</p><p class="hint hide" id="scEn">${esc(s.en)}</p></div>`+
+   `<p class="hint">${s.q==='r'?'Listen first. Which reply fits? Say it out loud, then tap.':esc(s.ask)}</p><div class="opts">${scOrder.map(i=>{const o=s.o[i];return `<button data-o="${i}">${esc(o[0])}${o.length>2?`<small class="hide">${esc(o[1])}</small>`:''}</button>`}).join('')}</div>
+   <p class="fb" id="scFb" aria-live="polite"></p><div class="row"><button class="pri big hide" id="scGo">Next</button></div>`;
+  $('scTxt').onclick=()=>{scShow=!scShow;$('scVi').classList.toggle('hide',!scShow);$('scTxt').textContent=scShow?'Hide text':'Show text'};
+  box.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(scDone)return;scDone=true;const i=+b.dataset.o,o=s.o[i],ok=o[o.length-1]===1;
+    box.querySelectorAll('[data-o]').forEach(x=>{const oo=s.o[+x.dataset.o];if(oo[oo.length-1]===1)x.classList.add('right');const sm=x.querySelector('small');if(sm)sm.classList.remove('hide')});
+    if(!ok)b.classList.add('wrong');$('scVi').classList.remove('hide');$('scEn').classList.remove('hide');
+    $('scFb').textContent=ok?(s.q==='r'?'Đúng rồi! Now say it out loud once more.':'Đúng rồi!'):'Not quite. The green one fits.';$('scFb').className='fb '+(ok?'ok':'no');
+    if(s.q==='r'){const good=s.o.find(x=>x[x.length-1]===1);speak(ok?o[0]:good[0])}
+    $('scGo').classList.remove('hide')});
+  $('scGo').onclick=()=>{stI++;renderScene(true)};
+  if(auto)speak(s.vi)}
+
+/* ---------- book ---------- */
+function renderBook(){const q=$('q').value.trim().toLowerCase();const st=S.cards;
+  $('bookList').innerHTML=Object.keys(DECKS).map(k=>{const items=CARDS.filter(c=>c.deck===k&&(!q||(c.vi+' '+c.en+' '+c.say).toLowerCase().includes(q)));if(!items.length)return'';
+    return `<div class="deck"><h3>${esc(DECKS[k])}<span>${items.length}</span></h3>${items.map(c=>{const s=st[c.id];return `<div class="it"><button data-say="${esc(c.vi)}" aria-label="Play ${esc(c.vi)}">${PLAY}</button><div><b>${esc(c.vi)}</b><em>“${esc(c.say)}”</em><span>${esc(c.en)}</span></div><i class="dot ${s?(s.s==='rev'?'r':'l'):''}" title="${s?(s.s==='rev'?'learned':'learning'):'new'}"></i></div>`}).join('')}</div>`}).join('')||'<p class="hint">Nothing matches.</p>'}
+$('q').oninput=renderBook;
+
+/* ---------- settings ---------- */
+function voiceUI(){const vs=viVoices(),sel=$('voiceSel');
+  sel.innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="">Default</option>';
+  sel.value=S.voice&&[...sel.options].some(o=>o.value===S.voice)?S.voice:sel.options[0].value;
+  $('voiceNote').textContent=vs.length?`Found ${vs.length} Vietnamese voice${vs.length>1?'s':''} on this device. Try each with Test and keep the clearest.`:'No Vietnamese voice found yet. On iPhone: Settings › Accessibility › Spoken Content › Voices › Vietnamese, then download one.';
+  if(vs.length)$('soundTip').classList.add('hide')}
+try{speechSynthesis.onvoiceschanged=voiceUI}catch(e){}
+$('voiceSel').onchange=e=>{S.voice=e.target.value;save()};
+$('voiceTest').onclick=()=>speak('Xin chào! Tôi đang học tiếng Việt.');
+$('region').value=S.region;$('region').onchange=e=>{S.region=e.target.value;save();numNew(false)};
+$('perDay').value=S.perDay;$('perDay').onchange=e=>{S.perDay=Math.max(5,Math.min(200,parseInt(e.target.value,10)||40));e.target.value=S.perDay;save();stats()};
+let resetArm=false;$('resetBtn').onclick=()=>{if(!resetArm){resetArm=true;$('resetBtn').textContent='Tap again to erase everything';return}
+  S=Object.assign(fresh(),{voice:S.voice,region:S.region,perDay:S.perDay});resetArm=false;$('resetBtn').textContent='Reset all progress';save();renderStudy();toneAcc()};
+
+/* ---------- routing ---------- */
+const VIEWS=['study','tones','numbers','scenes','book','science'];
+function route(){const h=(location.hash||'#study').slice(1),v=VIEWS.includes(h)?h:'study';
+  VIEWS.forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
+  $('nav').querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)&&a.setAttribute('aria-current','page'));
+  if(v==='book')renderBook();if(v==='study')renderStudy();if(v==='scenes')renderScene(false)}
+window.addEventListener('hashchange',route);
+
+/* ---------- boot ---------- */
+toneAcc();numNew(false);voiceUI();route();
+setInterval(()=>{stats()},30000);
+setTimeout(()=>{voiceUI();if(!viVoices().length)$('soundTip').classList.remove('hide')},1500);
+$('soundTest').onclick=()=>speak('Xin chào! Tôi đang học tiếng Việt.');
+const standalone=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+let tipDone=false;try{tipDone=localStorage.getItem('installTipDone')==='1'}catch(e){}
+if(!standalone&&!tipDone&&/iPhone|iPad|iPod/.test(navigator.userAgent))$('installTip').classList.remove('hide');
+$('installX').onclick=()=>{$('installTip').classList.add('hide');try{localStorage.setItem('installTipDone','1')}catch(e){}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
