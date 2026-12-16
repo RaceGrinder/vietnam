@@ -1,5 +1,5 @@
 // Offline support: pages network-first, everything else from cache with a background refresh.
-const CACHE = 'hoc-v2';
+const CACHE = 'hoc-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

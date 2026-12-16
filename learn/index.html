@@ -251,6 +251,9 @@ label.chk input{width:22px;height:22px}
     <div class="row"><label for="voiceSel">Voice</label><select id="voiceSel" class="grow"></select><button id="voiceTest">Test</button></div>
     <p class="hint" id="voiceNote"></p>
     <p class="hint" id="sndStat">Sound: not played yet</p>
+    <div class="row"><span>Sound mode</span><div class="seg" id="sndModes"><button data-m="A">A</button><button data-m="B">B</button><button data-m="C">C</button></div></div>
+    <p class="hint">If you hear nothing, tap A, B and C a few times each. Each tap plays a test phrase and switches to that mode. Keep the one that works every time.</p>
+    <p class="hint">Version 3</p>
     <div class="row"><label for="region">Accent words</label><select id="region"><option value="S">South (ngàn, lẻ)</option><option value="N">North (nghìn, linh)</option></select></div>
     <div class="row"><label for="perDay">New cards per day</label><input id="perDay" type="number" min="5" max="200" step="5" inputmode="numeric"></div>
     <p class="hint" id="syncNote">Progress is saved in this app on this phone. Use the Home Screen icon each time: Safari tabs keep a separate copy.</p>
@@ -450,9 +453,18 @@ function say(text,slow,retry){
     try{ss.cancel()}catch(e){}
     if(!retry){sndStat('restarting voice');setTimeout(()=>say(text,slow,true),250)}
     else{sndStat('stuck. Close the app fully and reopen it');utt=null}},1800)}
-function speak(text,slow){
+function plain(text,slow,withVoice){            // modes B and C: the simplest possible calls
+  const ss=speechSynthesis;try{ss.cancel()}catch(e){}
+  const u=withVoice?makeU(text,slow):new SpeechSynthesisUtterance(text);
+  if(!withVoice){u.lang='vi-VN';u.rate=slow?0.5:0.85}
+  u.onstart=()=>sndStat('playing');u.onend=()=>sndStat('ok');u.onerror=e=>sndStat('error ('+e.error+')');
+  utt=u;ss.speak(u)}
+function speak(text,slow,mode){
   text=String(text).replace(/…/g,' ').replace(/\s*\/\s*/g,'. ').trim();
-  if(!hasTTS){$('soundTip').classList.remove('hide');return}
+  if(!hasTTS){sndStat('this browser has no speech');$('soundTip').classList.remove('hide');return}
+  mode=mode||S.sndMode||'A';
+  if(mode==='B')return plain(text,slow,false);
+  if(mode==='C')return plain(text,slow,true);
   const ss=speechSynthesis;clearTimeout(gap);clearTimeout(wd);said=text;
   if(ss.speaking||ss.pending||utt){try{ss.cancel()}catch(e){}utt=null;gap=setTimeout(()=>say(text,slow),150)}
   else say(text,slow)}
@@ -693,6 +705,10 @@ function voiceUI(){const vs=viVoices(),sel=$('voiceSel');
 try{speechSynthesis.onvoiceschanged=voiceUI}catch(e){}
 $('voiceSel').onchange=e=>{S.voice=e.target.value;save()};
 $('voiceTest').onclick=()=>speak('Xin chào! Tôi đang học tiếng Việt.');
+function modeUI(){$('sndModes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===(S.sndMode||'A')))}
+const TESTS=['Xin chào!','Cảm ơn nhiều!','Ngon quá!','Một, hai, ba, dô!','Tôi đang học tiếng Việt.'];let ti=0;
+$('sndModes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;S.sndMode=b.dataset.m;save();modeUI();speak(TESTS[ti++%TESTS.length])};
+modeUI();
 $('region').value=S.region;$('region').onchange=e=>{S.region=e.target.value;save();numNew(false)};
 $('perDay').value=S.perDay;$('perDay').onchange=e=>{S.perDay=Math.max(5,Math.min(200,parseInt(e.target.value,10)||40));e.target.value=S.perDay;save();stats()};
 let resetArm=false;$('resetBtn').onclick=()=>{if(!resetArm){resetArm=true;$('resetBtn').textContent='Tap again to erase everything';return}
@@ -709,7 +725,7 @@ window.addEventListener('hashchange',route);
 /* ---------- boot ---------- */
 toneAcc();numNew(false);voiceUI();route();
 setInterval(()=>{stats()},30000);
-setTimeout(()=>{voiceUI();if(!viVoices().length)$('soundTip').classList.remove('hide')},1500);
+setTimeout(()=>{voiceUI();sndStat('ready, '+viVoices().length+' Vietnamese voice(s) found');if(!viVoices().length)$('soundTip').classList.remove('hide')},1500);
 $('soundTest').onclick=()=>speak('Xin chào! Tôi đang học tiếng Việt.');
 const standalone=window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let tipDone=false;try{tipDone=localStorage.getItem('installTipDone')==='1'}catch(e){}
