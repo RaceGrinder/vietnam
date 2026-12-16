@@ -250,6 +250,7 @@ label.chk input{width:22px;height:22px}
     <summary>Settings</summary>
     <div class="row"><label for="voiceSel">Voice</label><select id="voiceSel" class="grow"></select><button id="voiceTest">Test</button></div>
     <p class="hint" id="voiceNote"></p>
+    <p class="hint" id="sndStat">Sound: not played yet</p>
     <div class="row"><label for="region">Accent words</label><select id="region"><option value="S">South (ngàn, lẻ)</option><option value="N">North (nghìn, linh)</option></select></div>
     <div class="row"><label for="perDay">New cards per day</label><input id="perDay" type="number" min="5" max="200" step="5" inputmode="numeric"></div>
     <p class="hint" id="syncNote">Progress is saved in this app on this phone. Use the Home Screen icon each time: Safari tabs keep a separate copy.</p>
@@ -424,24 +425,38 @@ function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify
 function rollDay(){if(S.day!==today()){S.day=today();S.newToday=0}}
 rollDay();
 
-/* ---------- audio ---------- */
+/* ---------- audio ----------
+   iPhone Safari speech is fragile: no fake audio, no audio-session tricks,
+   never speak() in the same tick as cancel(), and a watchdog that resets a stuck engine. */
 const viVoices=()=>{try{return speechSynthesis.getVoices().filter(v=>/^vi/i.test(v.lang))}catch(e){return[]}};
-let unlocked=false,utt=null;
-function unlock(){if(unlocked)return;unlocked=true;
-  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-  try{const a=new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');a.play().catch(()=>{})}catch(e){}}
-function speak(text,slow){
-  text=String(text).replace(/…/g,' ').replace(/\s*\/\s*/g,'. ');
-  unlock();
-  if(!('speechSynthesis' in window)){$('soundTip').classList.remove('hide');return}
-  const ss=speechSynthesis;
-  try{if(ss.speaking||ss.pending)ss.cancel()}catch(e){}
+const hasTTS='speechSynthesis' in window;
+let utt=null,wd=null,gap=null,said='';
+function sndStat(t){const e=document.getElementById('sndStat');if(e)e.textContent='Sound: '+t}
+function makeU(text,slow){
   const u=new SpeechSynthesisUtterance(text),vs=viVoices();
   const v=vs.find(x=>x.voiceURI===S.voice)||vs.find(x=>/vi[-_]VN/i.test(x.lang))||vs[0];
   if(v){u.voice=v;u.lang=v.lang}else u.lang='vi-VN';
-  u.rate=slow?0.5:0.85;utt=u;
-  try{ss.resume()}catch(e){}
-  ss.speak(u)}
+  u.rate=slow?0.5:0.85;return u}
+function say(text,slow,retry){
+  const ss=speechSynthesis,u=makeU(text,slow);let started=false;
+  u.onstart=()=>{started=true;clearTimeout(wd);sndStat('playing')};
+  u.onend=()=>{if(utt===u)utt=null;sndStat('ok')};
+  u.onerror=e=>{if(utt===u)utt=null;if(e.error!=='interrupted'&&e.error!=='canceled')sndStat('error ('+e.error+')')};
+  utt=u;
+  try{if(ss.paused)ss.resume()}catch(e){}
+  ss.speak(u);
+  clearTimeout(wd);
+  wd=setTimeout(()=>{if(started||utt!==u)return;               // never started: engine is stuck
+    try{ss.cancel()}catch(e){}
+    if(!retry){sndStat('restarting voice');setTimeout(()=>say(text,slow,true),250)}
+    else{sndStat('stuck. Close the app fully and reopen it');utt=null}},1800)}
+function speak(text,slow){
+  text=String(text).replace(/…/g,' ').replace(/\s*\/\s*/g,'. ').trim();
+  if(!hasTTS){$('soundTip').classList.remove('hide');return}
+  const ss=speechSynthesis;clearTimeout(gap);clearTimeout(wd);said=text;
+  if(ss.speaking||ss.pending||utt){try{ss.cancel()}catch(e){}utt=null;gap=setTimeout(()=>say(text,slow),150)}
+  else say(text,slow)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&hasTTS){try{speechSynthesis.cancel()}catch(e){}utt=null}});
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const playBtns=(t,cls)=>`<button class="play ${cls||''}" data-say="${esc(t)}">${PLAY}Play</button><button data-slow="${esc(t)}">Slow</button>`;
