@@ -1,1 +1,19 @@
-{"checkins": []}
+{
+  "checkins": [
+    {
+      "id": "55843829-be2b-4bae-ba2e-6e93b3493059",
+      "time": "2026-12-17T02:54:43.988Z",
+      "lat": null,
+      "lon": null,
+      "place": null,
+      "note": null,
+      "photos": [
+        {
+          "id": "1iUM8M5tJL2vjTGa2iXbkESiZCSGkzCdc",
+          "taken": "2026-12-17T00:28:42.000Z"
+        }
+      ]
+    }
+  ],
+  "updated": "2026-12-17T02:54:44.265Z"
+}
