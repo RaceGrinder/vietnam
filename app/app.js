@@ -407,12 +407,20 @@
       ["Internet works (not stuck on a Wi-Fi login page)", async () => (await reach("https://www.googleapis.com/generate_204")) != null],
       ["Google Drive reachable", async () => (await reach("https://www.googleapis.com/discovery/v1/apis?name=drive")) != null],
       ["Website (GitHub) reachable", async () => (await reach("https://api.github.com/zen")) != null],
+      ["Location works", async () => {
+        let st = "unknown";
+        try { st = (await navigator.permissions.query({ name: "geolocation" })).state; } catch {}
+        const r = await fix({ enableHighAccuracy: false, timeout: 15000, maximumAge: 0 });
+        if (r.loc) { store.set("lastFix", r.loc); return true; }
+        throw new Error(`${r.err}, Safari says "${st}"`);
+      }],
     ];
     box.innerHTML = items.map(([t]) => `<li>… ${esc(t)}</li>`).join("");
     const lis = box.querySelectorAll("li");
     await Promise.all(items.map(async ([t, fn], i) => {
-      const ok = await fn().catch(() => false);
-      lis[i].textContent = `${ok ? "✓" : "✗"} ${t}`; lis[i].className = ok ? "good" : "bad";
+      let ok = false, why = "";
+      try { ok = await fn(); } catch (e) { why = e.message; }
+      lis[i].textContent = `${ok ? "✓" : "✗"} ${t}${why ? ` (${why})` : ""}`; lis[i].className = ok ? "good" : "bad";
     }));
   }
   $("#recheck").addEventListener("click", runChecks);
