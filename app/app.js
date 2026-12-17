@@ -495,15 +495,42 @@
     $("#p-bar").style.width = total ? `${Math.min(100, (done / total) * 100).toFixed(1)}%` : "0%";
     if (sub != null) $("#p-sub").textContent = sub;
   }
-  let wakeLock = null;
+  // Keep the screen on during a run. Safari's wake lock drops whenever the page is hidden,
+  // and older iPhones / Home Screen apps don't honour it, so a muted looping video backs it up.
+  let wakeLock = null, awake = false, awakeVid = null;
+  async function lockOn() {
+    try { if (navigator.wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); return true; } } catch {}
+    return false;
+  }
+  function keepAwake() {
+    awake = true;
+    if (!awakeVid) {
+      awakeVid = document.createElement("video");
+      Object.assign(awakeVid, { src: "keepawake.mp4", muted: true, loop: true, playsInline: true });
+      awakeVid.setAttribute("playsinline", ""); awakeVid.setAttribute("muted", "");
+      awakeVid.style.cssText = "position:fixed;width:1px;height:1px;opacity:0.01;pointer-events:none;bottom:0;left:0";
+      document.body.appendChild(awakeVid);
+    }
+    awakeVid.play().catch(() => {});        // runs inside the tap that started the upload
+    lockOn();
+  }
+  function letSleep() {
+    awake = false;
+    try { wakeLock?.release(); } catch {}
+    wakeLock = null;
+    try { awakeVid?.pause(); } catch {}
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (awake && document.visibilityState === "visible") { lockOn(); awakeVid?.play().catch(() => {}); }
+  });
   async function beginRun(title) {
     $("#log").innerHTML = ""; $("#p-done").hidden = true; $("#p-keep").hidden = false; $("#p-sub").textContent = "";
     progress(title, 0, 1, "");
     show("progress");
-    try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+    keepAwake();
   }
   function endRun(title, box) {
-    try { wakeLock?.release(); } catch {}
+    letSleep();
     $("#p-keep").hidden = true;
     $("#p-done").hidden = false;
     $("#p-title").textContent = title;
