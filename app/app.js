@@ -91,10 +91,14 @@
     e.preventDefault();
     const f = e.target;
     for (const k of Object.keys(DEFAULTS)) if (f.elements[k]) cfg[k] = f.elements[k].value.trim();
+    // Pasted IDs often carry extra bits: "http://", a trailing "/", spaces.
+    cfg.clientId = cfg.clientId.replace(/^https?:\/\//i, "").replace(/[\/\s]+$/g, "").replace(/\s+/g, "");
+    f.elements.clientId.value = cfg.clientId;
     if (!cfg.ghBranch) cfg.ghBranch = "main";
     if (!cfg.folder) cfg.folder = "Vietnam Trip";
     store.set("cfg", cfg);
-    $("#setup-msg").textContent = configured() ? "Saved ✓" : "Saved, but something's still missing.";
+    $("#setup-msg").textContent = !/\.apps\.googleusercontent\.com$/.test(cfg.clientId) ? "Saved, but the client ID should end in .apps.googleusercontent.com"
+      : configured() ? "Saved ✓" : "Saved, but something's still missing.";
   });
   $("#test-github").addEventListener("click", async () => {
     $("#setup-form").requestSubmit();
