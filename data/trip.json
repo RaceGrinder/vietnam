@@ -1,3 +1,59 @@
 {
-  "checkins": []
+  "checkins": [
+    {
+      "id": "48fc3ebd-c7dd-44a1-94c5-ab617b29defa",
+      "time": "2026-12-17T03:44:25.598Z",
+      "lat": 39.27,
+      "lon": -84.25,
+      "place": "Loveland, Ohio",
+      "note": "Trip notes",
+      "photos": [
+        {
+          "id": "1G8nNxX43BnODN7CSlrkb7qD0iJn1LOlV",
+          "taken": "2026-12-15T21:28:37.000Z"
+        },
+        {
+          "id": "16fU9B4IiLVoDb1WvBKvbQSamx-PNtRYg",
+          "taken": "2026-12-15T21:28:40.000Z"
+        },
+        {
+          "id": "1z5CdNWWEqjK9x5Jy--ZOcd3y3cXJ3BZL",
+          "taken": "2026-12-15T21:28:52.000Z"
+        },
+        {
+          "id": "1_pFvN8lIVfCv8kCfnzHj108o1Zo40CXd",
+          "taken": "2026-12-15T21:28:49.000Z"
+        },
+        {
+          "id": "1xN81hlGbYdxyuBFzDcomDqfWVBcuxGLR",
+          "taken": "2026-12-15T21:28:45.000Z"
+        },
+        {
+          "id": "1yrbjE8oxTQd70mCcNuBKi6VhJ-B9cqv-",
+          "taken": "2026-12-15T21:29:02.000Z"
+        },
+        {
+          "id": "1ATHVSwvLrJXqZx-0gm1JPPqyKAQIx7BT",
+          "taken": "2026-12-15T21:28:57.000Z"
+        },
+        {
+          "id": "1kDQPzfOtiOyOWUkglXcDdcinsy4mOMav",
+          "taken": "2026-12-15T21:28:55.000Z"
+        },
+        {
+          "id": "1I_sqgY3gxhy8pqx3drtZJChsETsa9z6g",
+          "taken": "2026-12-15T21:29:09.000Z"
+        },
+        {
+          "id": "1ET35PppUOtBMkKvHRPyyINH6gU6O-lX_",
+          "taken": "2026-12-15T21:29:07.000Z"
+        },
+        {
+          "id": "1e4SZ9gUnS_-OfVuDVnXocPtX048uSTPB",
+          "taken": "2026-12-15T21:29:04.000Z"
+        }
+      ]
+    }
+  ],
+  "updated": "2026-12-17T03:44:26.005Z"
 }
