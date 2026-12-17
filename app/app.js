@@ -22,6 +22,20 @@
 
   const $ = (s) => document.querySelector(s);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // fetch that rides out flaky Wi-Fi/cell: retries dropped connections and 5xx/429, up to 4 tries.
+  async function fetchR(url, opts, label) {
+    let last;
+    for (let i = 0; i < 4; i++) {
+      try {
+        const r = await fetch(url, opts);
+        if ((r.status >= 500 || r.status === 429) && i < 3) { last = new Error(`server ${r.status}`); }
+        else return r;
+      } catch (e) { last = e; }
+      log(`${label}: connection hiccup, retrying (${i + 1})…`);
+      await sleep(2000 * 2 ** i);
+    }
+    throw new Error(`${label}: couldn't connect (${last && last.message}). Check Connection and try again`);
+  }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const gb = (n) => n < 1e9 ? `${Math.max(1, Math.round(n / 1e6))} MB` : `${(n / 1e9).toFixed(1)} GB`;
   const fileKey = (f) => `${f.name}|${f.size}`;
@@ -64,6 +78,7 @@
     $("#st-molly").className = sent ? "good" : "todo";
     if (!configured()) { $("#st-last").textContent = "Setup not finished"; $("#st-last").className = "todo"; }
     quickNet();
+    warmLocation();
   }
   const configured = () => !!(cfg.clientId && cfg.ghOwner && cfg.ghRepo && cfg.ghToken && cfg.mollyPw.length >= 6);
 
@@ -90,7 +105,9 @@
   });
 
   // ---------- Google sign-in (popup; must start from a tap) ----------
-  let token = null, tokenExp = 0;
+  const saved = store.get("tok", null);
+  let token = saved && saved.t || null, tokenExp = saved && saved.e || 0;
+  const dropToken = () => { token = null; tokenExp = 0; store.del("tok"); };
   function getToken() {
     return new Promise((resolve, reject) => {
       if (token && Date.now() < tokenExp - 120000) return resolve(token);
@@ -101,9 +118,13 @@
         callback: (r) => {
           if (r.error) return reject(new Error("Google: " + r.error));
           token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000;
+          store.set("tok", { t: token, e: tokenExp });      // reused for the hour, so fewer sign-in pop-ups
           resolve(token);
         },
-        error_callback: (e) => reject(new Error("Google sign-in " + (e?.type || "failed"))),
+        error_callback: (e) => reject(new Error(
+          e?.type === "popup_failed_to_open" ? "Google sign-in pop-up was blocked. Turn off Settings › Apps › Safari › Block Pop-ups, or open Roadbook in a Safari tab instead of the Home Screen icon"
+          : e?.type === "popup_closed" ? "Google sign-in window closed before it finished. Tap Upload again and finish signing in"
+          : "Google sign-in " + (e?.type || "failed"))),
       });
       client.requestAccessToken({ prompt: "" });
     });
@@ -112,12 +133,13 @@
   // ---------- Drive ----------
   const drive = {
     async api(method, url, body) {
-      const r = await fetch(url, {
+      const r = await fetchR(url, {
         method,
         headers: { Authorization: "Bearer " + token, ...(body ? { "Content-Type": "application/json" } : {}) },
         body: body ? JSON.stringify(body) : undefined,
-      });
-      if (!r.ok) throw new Error(`Drive ${r.status}: ${(await r.text()).slice(0, 160)}`);
+      }, "Drive");
+      if (r.status === 401) { dropToken(); throw new Error("Google sign-in expired. Tap Upload again to sign back in"); }
+      if (!r.ok) throw Object.assign(new Error(`Drive ${r.status}: ${(await r.text()).slice(0, 160)}`), { status: r.status });
       return r.json();
     },
 
@@ -144,7 +166,7 @@
     // Opening an upload session needs the Google token; sending the bytes afterwards doesn't.
     // So we open every session up front, and long uploads survive the 1-hour token expiry.
     async startSession(file, name, parent) {
-      const r = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,md5Checksum,size", {
+      const r = await fetchR("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,md5Checksum,size", {
         method: "POST",
         headers: {
           Authorization: "Bearer " + token,
@@ -153,9 +175,10 @@
           "X-Upload-Content-Length": String(file.size),
         },
         body: JSON.stringify({ name, parents: [parent] }),
-      });
+      }, "Drive");
+      if (r.status === 401) { dropToken(); throw new Error("Google sign-in expired. Tap Upload again to sign back in"); }
       const loc = r.headers.get("Location");
-      if (!r.ok || !loc) throw new Error(`Drive couldn't start upload (${r.status})`);
+      if (!r.ok || !loc) throw Object.assign(new Error(`Drive couldn't start upload (${r.status})`), { status: r.status });
       return loc;
     },
 
@@ -237,7 +260,7 @@
     url: (path) => `https://api.github.com/repos/${encodeURIComponent(cfg.ghOwner)}/${encodeURIComponent(cfg.ghRepo)}/contents/${path}`,
     headers: () => ({ Authorization: "Bearer " + cfg.ghToken, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }),
     async get(path) {
-      const r = await fetch(gh.url(path) + `?ref=${encodeURIComponent(cfg.ghBranch)}&t=${Date.now()}`, { headers: gh.headers(), cache: "no-store" });
+      const r = await fetchR(gh.url(path) + `?ref=${encodeURIComponent(cfg.ghBranch)}&t=${Date.now()}`, { headers: gh.headers(), cache: "no-store" }, "GitHub");
       if (r.status === 404) return null;
       if (!r.ok) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 160)}`);
       const j = await r.json();
@@ -247,11 +270,11 @@
       for (let attempt = 0; attempt < 3; attempt++) {
         const cur = await gh.get(path);
         const next = await transform(cur ? cur.text : null);
-        const r = await fetch(gh.url(path), {
+        const r = await fetchR(gh.url(path), {
           method: "PUT",
           headers: { ...gh.headers(), "Content-Type": "application/json" },
           body: JSON.stringify({ message, content: textToB64(next), branch: cfg.ghBranch, ...(cur ? { sha: cur.sha } : {}) }),
-        });
+        }, "GitHub");
         if (r.ok) return;
         if ((r.status === 409 || r.status === 422) && attempt < 2) continue;
         throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 160)}`);
@@ -323,14 +346,36 @@
   }
 
   // ---------- location ----------
-  function locate(timeout = 45000) {
-    return new Promise((resolve) => {
-      if (!navigator.geolocation) return resolve(null);
+  // Returns { loc, err, stale }. Quick network-based fix first, then GPS; falls back to a fix
+  // from the last 3 hours so a check-in indoors still lands on the map.
+  function fix(opts) {
+    return new Promise((res) => {
+      if (!navigator.geolocation) return res({ err: "unsupported" });
       navigator.geolocation.getCurrentPosition(
-        (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
-        () => resolve(null),
-        { enableHighAccuracy: true, timeout, maximumAge: 10 * 60 * 1000 });
+        (p) => res({ loc: { lat: p.coords.latitude, lon: p.coords.longitude, at: Date.now() } }),
+        (e) => res({ err: e.code === 1 ? "denied" : e.code === 3 ? "timeout" : "unavailable" }),
+        opts);
     });
+  }
+  async function locate() {
+    let r = await fix({ enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60 * 1000 });
+    if (!r.loc && r.err !== "denied") r = await fix({ enableHighAccuracy: true, timeout: 30000, maximumAge: 30 * 60 * 1000 });
+    if (r.loc) { store.set("lastFix", r.loc); return r; }
+    const last = store.get("lastFix");
+    if (last && Date.now() - last.at < 3 * 3600e3) return { loc: last, stale: true, err: r.err };
+    return r;
+  }
+  function whyNoFix(err) {
+    if (err === "denied") return "Location is blocked for Roadbook. Fix: Settings › Privacy & Security › Location Services (on) › Safari Websites › While Using the App. Then in Safari tap aA › Website Settings › Location › Allow";
+    if (err === "unsupported") return "This browser can't share location";
+    return "No GPS fix (weak signal, often indoors). Step outside or near a window and tap Check in again";
+  }
+  // Warms the GPS when the app opens, if location is already allowed (never triggers a prompt).
+  async function warmLocation() {
+    try {
+      const p = await navigator.permissions?.query({ name: "geolocation" });
+      if (p && p.state === "granted") fix({ enableHighAccuracy: false, timeout: 20000, maximumAge: 10 * 60 * 1000 }).then((r) => r.loc && store.set("lastFix", r.loc));
+    } catch {}
   }
   async function placeName(loc) {
     try {
@@ -399,7 +444,7 @@
       if (have.has(key)) continue;
       have.add(key);
       const taken = await takenAt(file, kind);
-      picked.push({ file, kind, key, source, taken, today: sameDay(taken, now) });
+      picked.push({ file, kind, key, source, taken, today: sameDay(taken, now) || taken > now });
     }
     renderPicked();
   }
@@ -465,6 +510,21 @@
       molly: await drive.folder("Molly (link only)", root, true),
     };
   }
+  // Opens every upload session. If a Drive folder was moved or deleted (404), forget the
+  // cached folder and session ids and try once more from scratch.
+  async function openSessions(files) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const f = await driveFolders();
+        for (const x of files) Object.assign(x, await sessionFor(x, f[x.kind]));
+        return;
+      } catch (e) {
+        if (attempt || e.status !== 404) throw e;
+        log("Drive folder changed. Finding it again…");
+        try { Object.keys(localStorage).filter((k) => k.startsWith("rb.folder:") || k.startsWith("rb.sess:")).forEach((k) => localStorage.removeItem(k)); } catch {}
+      }
+    }
+  }
   // Opens the upload session (needs the Google token) or reuses one from an interrupted run.
   async function sessionFor(x, parent) {
     const sk = "sess:" + x.key + ":" + parent;
@@ -514,14 +574,15 @@
 
     if (files.length) {
       progress("Preparing Drive…", 0, 1);
-      const f = await driveFolders();
-      for (const x of files) Object.assign(x, await sessionFor(x, f[x.kind]));
+      await openSessions(files);
     }
 
     progress("Getting a GPS fix…", 0, 1);
-    const loc = await locP;
+    const L = await locP, loc = L.loc || null;
     const place = loc ? await placeName(loc) : null;
-    log(loc ? `Checked in: ${place || `${loc.lat.toFixed(3)}, ${loc.lon.toFixed(3)}`}` : "No GPS fix. Posting without a location.");
+    if (loc) log(`Checked in: ${place || `${loc.lat.toFixed(3)}, ${loc.lon.toFixed(3)}`}${L.stale ? ` (location from ${Math.max(1, Math.round((Date.now() - loc.at) / 60000))} min ago)` : ""}`, "good");
+    else log("✗ " + whyNoFix(L.err) + (files.length || note ? ". Posting without a location." : ""), "bad");
+    if (!files.length && !loc && !note) { endRun("Didn't check in", null); return; }
 
     const total = files.reduce((s, x) => s + x.file.size, 0);
     let done = 0, failed = 0, published = false;
@@ -615,12 +676,11 @@
     const locP = locate();
     await tokenP;
     progress("Preparing…", 0, 1);
-    const f = await driveFolders();
-    Object.assign(clip, await sessionFor(clip, f.molly));
+    await openSessions([Object.assign(clip, { kind: "molly" })]);
     progress("Sending to Molly…", 0, clip.file.size, "");
     const df = await uploadOne(clip, (b) => progress("Sending to Molly…", b, clip.file.size, `${gb(b)} of ${gb(clip.file.size)}`));
     log("✓ Video uploaded", "good");
-    const loc = await locP;
+    const loc = (await locP).loc || null;
     const place = loc ? await placeName(loc) : null;
     await gh.update("data/molly.enc.json", "Update", async (text) => {
       const feed = text ? await open_(text, cfg.mollyPw) : { clips: [] };
