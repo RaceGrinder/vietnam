@@ -48,7 +48,7 @@
   <p class="muted small">Select everything. Only files from today (since midnight) are sent; anything already uploaded is skipped.</p>
   <div class="two">
     <label class="big file"><span>SD card</span><small>DCIM › 100OLYMP › select all</small>
-      <input id="card-files" type="file" multiple accept=".jpg,.jpeg,.JPG,.JPEG,.avi,.AVI,.orf,.ORF,.mov,.MOV,.mp4">
+      <input id="card-files" type="file" multiple>
     </label>
     <label class="big file"><span>Camera roll</span><small>Swipe-select today's photos</small>
       <input id="roll-files" type="file" multiple accept="image/*,video/*">
@@ -57,7 +57,9 @@
   <details class="help">
     <summary>Selecting many files</summary>
     <ol class="steps small">
-      <li><b>SD card:</b> Browse › the card (often “NO NAME”) › DCIM › 100OLYMP. Tap <b>Select</b> (or ••• › Select), drag one finger down the circles, then tap <b>Open</b>.</li>
+      <li><b>SD card:</b> if a menu pops up, tap <b>Choose Files</b>. Then Browse › the card (often “NO NAME”) › DCIM › 100OLYMP. Tap <b>Select</b> (or ••• › Select), select the files, then tap <b>Open</b>.</li>
+      <li>After <b>Open</b>, the iPhone copies every file off the card before Roadbook sees them, with no progress bar. Big videos can take minutes. Wait, and keep the screen on.</li>
+      <li>If Open still seems stuck, select fewer files, such as just today's photos, and leave videos for a second round.</li>
       <li><b>Camera roll:</b> in the photo picker, drag your finger across today's photos to select them in one swipe, then tap <b>Add</b>.</li>
       <li>Safari copies files to the phone first, so you need that much free space. On a heavy video day, do photos first and videos in a second round.</li>
     </ol>
