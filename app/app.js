@@ -382,13 +382,9 @@
     } catch {}
   }
   async function placeName(loc) {
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=vi,en&lat=${loc.lat}&lon=${loc.lon}`);
-      const a = (await r.json()).address || {};
-      const parts = [a.city || a.town || a.village || a.suburb || a.county, a.state || a.province].filter(Boolean);
-      return [...new Set(parts)].join(", ") || a.country || null;
-    } catch { return null; }
+    try { return window.placeName ? await window.placeName(loc.lat, loc.lon) : null; } catch { return null; }
   }
+
 
   // ---------- connection ----------
   async function reach(url, opts = {}) {

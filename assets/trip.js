@@ -2,6 +2,7 @@
 (function () {
   const TZ = "Asia/Ho_Chi_Minh";
   const PER_ENTRY = 9;
+  const THUMB = 400, FULL = 1600;      // grid tiles / full-screen photos (px wide)
   const REFRESH_MS = 2 * 60 * 1000;
 
   const photoURL = window.ROADBOOK_PHOTO_URL ||
@@ -55,12 +56,24 @@
       m.on("click", () => select(c.id, true));
       markers[c.id] = m;
     });
-    if (latlngs.length === 1) map.setView(latlngs[0], 10);
-    else map.fitBounds(latlngs, { padding: [50, 50], maxZoom: 11 });
+    frame(latlngs);
+  }
+  // Frame the latest stop and the one before it. If the previous stop is far away
+  // (another country, like home before the flight), just zoom in on the latest.
+  const km = (a, b) => {
+    const r = Math.PI / 180, dLat = (b[0] - a[0]) * r, dLon = (b[1] - a[1]) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLon / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(h));
+  };
+  function frame(latlngs) {
+    const last = latlngs[latlngs.length - 1], prev = latlngs[latlngs.length - 2];
+    if (prev && km(prev, last) < 1500) map.fitBounds([prev, last], { padding: [60, 60], maxZoom: 11 });
+    else map.setView(last, 11);
   }
 
   // ---------- feed ----------
   let entries = [], gallery = [];
+  const expanded = new Set();          // check-ins showing all their photos
   function select(id, fromMap) {
     document.querySelectorAll(".entry").forEach((e) => e.classList.toggle("active", e.dataset.id === id));
     document.querySelectorAll(".mk").forEach((e) => e.classList.remove("hi"));
@@ -83,15 +96,20 @@
     }
 
     drawMap(entries.slice().reverse());
+    renderFeed();
+    fillPlaces();
+  }
 
+  function renderFeed() {
     const box = $("#feed");
     if (!entries.length) { box.innerHTML = `<p class="empty">No check-ins yet.</p>`; return; }
     gallery = [];
     box.innerHTML = entries.map((c) => {
       const photos = (c.photos || []).slice().sort((a, b) => new Date(a.taken || 0) - new Date(b.taken || 0));
       const start = gallery.length;
-      photos.forEach((p) => gallery.push({ ...p, place: c.place }));
-      const shown = photos.slice(0, PER_ENTRY);
+      photos.forEach((p) => gallery.push({ ...p, place: c.place, cid: c.id }));
+      const open = expanded.has(c.id);
+      const shown = open ? photos : photos.slice(0, PER_ENTRY);
       const extra = photos.length - shown.length;
       return `
         <article class="entry" data-id="${esc(c.id)}">
@@ -101,23 +119,53 @@
           </div>
           ${c.note ? `<p class="note">${esc(c.note)}</p>` : ""}
           ${photos.length ? `<div class="grid">${shown.map((p, i) => `
-            <button data-i="${start + i}" aria-label="Open photo">
-              <img loading="lazy" data-id="${esc(p.id)}" src="${photoURL(p.id, 500)}" alt="">
-              ${i === shown.length - 1 && extra > 0 ? `<span class="more">+${extra}</span>` : ""}
-            </button>`).join("")}</div>`
+            ${i === shown.length - 1 && extra > 0
+              ? `<button data-more="${esc(c.id)}" aria-label="Show all ${photos.length} photos">
+              <img loading="lazy" data-id="${esc(p.id)}" src="${photoURL(p.id, THUMB)}" alt="">
+              <span class="more">+${extra}</span></button>`
+              : `<button data-i="${start + i}" aria-label="Open photo">
+              <img loading="lazy" data-id="${esc(p.id)}" src="${photoURL(p.id, THUMB)}" alt=""></button>`}`).join("")}</div>
+          ${open && photos.length > PER_ENTRY ? `<button class="fewer" data-fewer="${esc(c.id)}">Show fewer</button>` : ""}`
           : `<p class="ping">Location only</p>`}
         </article>`;
     }).join("");
 
     box.querySelectorAll("img[data-id]").forEach((img) => {
       img.addEventListener("load", () => img.classList.add("ok"));
-      img.addEventListener("error", () => { if (!img.dataset.r) { img.dataset.r = 1; img.src = photoFallback(img.dataset.id, 500); } });
+      img.addEventListener("error", () => { if (!img.dataset.r) { img.dataset.r = 1; img.src = photoFallback(img.dataset.id, THUMB); } });
     });
     box.querySelectorAll(".entry").forEach((el) => el.addEventListener("click", (e) => {
-      const btn = e.target.closest(".grid button");
+      const more = e.target.closest("[data-more]");
+      if (more) { expanded.add(more.dataset.more); renderFeed(); return; }
+      const fewer = e.target.closest("[data-fewer]");
+      if (fewer) {
+        expanded.delete(fewer.dataset.fewer); renderFeed();
+        document.querySelector(`.entry[data-id="${CSS.escape(fewer.dataset.fewer)}"]`)?.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      const btn = e.target.closest(".grid button[data-i]");
       if (btn) { openLightbox(+btn.dataset.i); return; }
       select(el.dataset.id, false);
     }));
+  }
+
+  // ---------- place names missing from a check-in (the lookup failed on the road) ----------
+  const placeCache = (() => { try { return JSON.parse(localStorage.getItem("rb.places") || "{}"); } catch { return {}; } })();
+  async function fillPlaces() {
+    if (!window.placeName) return;
+    for (const c of entries) {
+      if (c.place || c.lat == null) continue;
+      const k = `${c.lat},${c.lon}`;
+      const name = placeCache[k] || await window.placeName(c.lat, c.lon);
+      if (!name) continue;
+      placeCache[k] = name;
+      try { localStorage.setItem("rb.places", JSON.stringify(placeCache)); } catch {}
+      c.place = name;
+      const h = document.querySelector(`.entry[data-id="${CSS.escape(c.id)}"] .place`);
+      if (h) h.textContent = name;
+      gallery.forEach((g) => { if (g.cid === c.id) g.place = name; });
+      if (c === entries[0]) $("#live span").textContent = `${name} · ${ago(c.time)}`;
+    }
   }
 
   // ---------- lightbox ----------
@@ -127,12 +175,24 @@
     if (!gallery.length) return;
     cur = (i + gallery.length) % gallery.length;
     const p = gallery[cur];
-    lbImg.onerror = () => { lbImg.onerror = null; lbImg.src = photoFallback(p.id, 2000); };
-    lbImg.src = photoURL(p.id, 2000);
+    // Show the grid-size copy right away (usually already loaded), then swap in the sharp one.
+    lb.classList.add("loading");
+    lbImg.onerror = () => { lbImg.onerror = null; lbImg.src = photoFallback(p.id, THUMB); };
+    lbImg.src = photoURL(p.id, THUMB);
+    loadFull(p.id, (src) => { if (gallery[cur] === p) { lbImg.onerror = null; lbImg.src = src; lb.classList.remove("loading"); } });
+    [cur + 1, cur - 1].forEach((j) => { const q = gallery[(j + gallery.length) % gallery.length]; if (q) loadFull(q.id); });
     const t = p.taken ? new Date(p.taken) : null;
     lbCap.textContent = [p.place, t && `${fmtDate.format(t)} ${fmtTime.format(t)}`, `${cur + 1} / ${gallery.length}`].filter(Boolean).join("  ·  ");
     lb.hidden = false;
     document.body.style.overflow = "hidden";
+  }
+  const fullDone = {};
+  function loadFull(id, cb) {
+    if (fullDone[id]) { cb?.(fullDone[id]); return; }
+    const im = new Image();
+    im.onload = () => { fullDone[id] = im.src; cb?.(im.src); };
+    im.onerror = () => { if (!im.dataset.r) { im.dataset.r = 1; im.src = photoFallback(id, FULL); } };
+    im.src = photoURL(id, FULL);
   }
   function closeLightbox() { lb.hidden = true; lbImg.removeAttribute("src"); document.body.style.overflow = ""; }
   lb.querySelector(".lb-close").onclick = closeLightbox;
