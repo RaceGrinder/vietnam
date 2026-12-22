@@ -302,20 +302,12 @@
     },
     {
       "id": "05c1f582-a2a4-4951-9b1f-a7888312bc7d",
-      "time": "2026-12-22T14:09:41.388Z",
+      "time": "2026-12-21T16:59:00.000Z",
       "lat": 10.77,
       "lon": 106.69,
       "place": "Saigon",
       "note": "Wonderful people",
       "photos": [
-        {
-          "id": "1rWn_kp_h1aQiEnMHpaCdVkAHA-YR-3uG",
-          "taken": "2026-12-22T14:03:01.000Z"
-        },
-        {
-          "id": "1zCOsg_B7c0DyALNpPBKq7MpQHKAeNPLk",
-          "taken": "2026-12-22T14:03:00.000Z"
-        },
         {
           "id": "1_vtBqe7pObiaa9MiBGILZ_NVAAZwZmZz",
           "taken": "2026-12-21T12:46:35.000Z"
@@ -331,6 +323,14 @@
         {
           "id": "1BmFrMUs7wiLGtscOJSqkQt-d7mQbZRch",
           "taken": "2026-12-21T12:46:32.000Z"
+        },
+        {
+          "id": "1rWn_kp_h1aQiEnMHpaCdVkAHA-YR-3uG",
+          "taken": "2026-12-21T12:47:01.000Z"
+        },
+        {
+          "id": "1zCOsg_B7c0DyALNpPBKq7MpQHKAeNPLk",
+          "taken": "2026-12-21T12:47:00.000Z"
         },
         {
           "id": "1CJmJZspBpDPwlNrN_X732bmlfd1cueGA",
