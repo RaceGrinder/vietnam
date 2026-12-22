@@ -299,7 +299,141 @@
           "taken": "2026-12-19T17:21:06.000Z"
         }
       ]
+    },
+    {
+      "id": "05c1f582-a2a4-4951-9b1f-a7888312bc7d",
+      "time": "2026-12-22T14:09:41.388Z",
+      "lat": 10.77,
+      "lon": 106.69,
+      "place": "Saigon",
+      "note": "Wonderful people",
+      "photos": [
+        {
+          "id": "1rWn_kp_h1aQiEnMHpaCdVkAHA-YR-3uG",
+          "taken": "2026-12-22T14:03:01.000Z"
+        },
+        {
+          "id": "1zCOsg_B7c0DyALNpPBKq7MpQHKAeNPLk",
+          "taken": "2026-12-22T14:03:00.000Z"
+        },
+        {
+          "id": "1_vtBqe7pObiaa9MiBGILZ_NVAAZwZmZz",
+          "taken": "2026-12-21T12:46:35.000Z"
+        },
+        {
+          "id": "1dtlD6hKRECFzkBS2VhUnWXGCYHJ5iUot",
+          "taken": "2026-12-21T12:46:34.000Z"
+        },
+        {
+          "id": "1OjQyjRnK58p9b0jBS200d1YaNB5kVUfy",
+          "taken": "2026-12-21T12:46:33.000Z"
+        },
+        {
+          "id": "1BmFrMUs7wiLGtscOJSqkQt-d7mQbZRch",
+          "taken": "2026-12-21T12:46:32.000Z"
+        },
+        {
+          "id": "1CJmJZspBpDPwlNrN_X732bmlfd1cueGA",
+          "taken": "2026-12-21T11:42:52.000Z"
+        },
+        {
+          "id": "1Ye10eOMyjGoeeeL4FB3ILFaO_5mz3m-9",
+          "taken": "2026-12-21T09:22:08.000Z"
+        },
+        {
+          "id": "1LCl_n7GXKRk6RTtQCqI7bL55jKgZYboL",
+          "taken": "2026-12-21T07:32:18.000Z"
+        },
+        {
+          "id": "19Fz5HnDgitN46vw1K9pndHFKJW2zheXe",
+          "taken": "2026-12-21T07:31:58.000Z"
+        },
+        {
+          "id": "1nXTtQTo70d-vfTvxRPBhMrIKtE_70a50",
+          "taken": "2026-12-21T07:31:57.000Z"
+        },
+        {
+          "id": "15uqReT9VkahmyNLdVCutltZiHcqDtxZT",
+          "taken": "2026-12-21T07:31:55.000Z"
+        },
+        {
+          "id": "1bQQtr7a3pCYSWl2BHy8_MZ2Xx4IM3cfa",
+          "taken": "2026-12-21T07:31:47.000Z"
+        },
+        {
+          "id": "1ZuxRx2Q-79rbGIp1E_Cw94-maDAQpIko",
+          "taken": "2026-12-21T07:31:38.000Z"
+        },
+        {
+          "id": "12wF6Oh8kuCyg21-Xzo58E1ok8b6v2FWc",
+          "taken": "2026-12-21T03:43:41.000Z"
+        },
+        {
+          "id": "1SuEII7hYjieyrT2k6G1m0rZ1Q1lW1PRR",
+          "taken": "2026-12-21T10:51:08.000Z"
+        },
+        {
+          "id": "12DLUR6IID9n_DdHiyYREKmZUHgAVK5rM",
+          "taken": "2026-12-21T06:46:55.000Z"
+        },
+        {
+          "id": "1vUQvWHwlPIXE875V1pa1qiOMFhD0KlLH",
+          "taken": "2026-12-21T06:46:58.000Z"
+        },
+        {
+          "id": "1pI3b0IC9BI2-kiONSstw7JinzsHjsCTP",
+          "taken": "2026-12-21T07:15:27.000Z"
+        },
+        {
+          "id": "1VtS6Xdg-tp3gnOodiz27NjLT2ltiSpfE",
+          "taken": "2026-12-21T10:50:52.000Z"
+        },
+        {
+          "id": "1-tz8ipD_EJ6AWDPN2K3h57x9ZndW1JAQ",
+          "taken": "2026-12-21T10:54:23.000Z"
+        },
+        {
+          "id": "1CYBP5p3yvZ1kfB27_ha3DuqHmoSWCIun",
+          "taken": "2026-12-21T10:51:04.000Z"
+        },
+        {
+          "id": "1hmLy1qYlkC8HE00oIyNHrr0w87JnUy_N",
+          "taken": "2026-12-21T07:15:31.000Z"
+        },
+        {
+          "id": "1nB6EKN9mn9Wk9W-4LujNCpyFxcDQOzVq",
+          "taken": "2026-12-21T07:17:12.000Z"
+        },
+        {
+          "id": "1lmgga6lJZNzPKv6Zh_1iy39adSx3CFs0",
+          "taken": "2026-12-21T10:54:28.000Z"
+        },
+        {
+          "id": "1AQTjGjeFtck42c8eqzjtvslkMhOTRhXw",
+          "taken": "2026-12-21T07:17:21.000Z"
+        },
+        {
+          "id": "1m7sM8aaOkkcLJnb4vGQgtq-GFR3Xznw4",
+          "taken": "2026-12-21T07:33:32.000Z"
+        },
+        {
+          "id": "1sajlkXok_sV_bG64oNPW2LMbLBcJJKlj",
+          "taken": "2026-12-21T07:17:19.000Z"
+        },
+        {
+          "id": "1m9w1dYioWkIrAfuphsPCHGSq2oh3KFpO",
+          "taken": "2026-12-21T10:50:48.000Z"
+        },
+        {
+          "id": "1jIBqDK546ea5Ma4rwmOfQ8MOxgSEG2Al",
+          "taken": "2026-12-21T07:33:51.000Z"
+        },
+        {
+          "id": "1JxR8A0gcUhZO0eLGBXigUq4XPqIt9eXv",
+          "taken": "2026-12-21T07:33:55.000Z"
+        }
+      ]
     }
   ],
-  "updated": "2026-12-20T16:37:25.968Z"
+  "updated": "2026-12-22T14:09:44.284Z"
 }
