@@ -444,9 +444,12 @@
     const have = new Set(picked.map((x) => x.key));
     const now = new Date();
     $("#counts").innerHTML = `<div class="reading">Reading dates…</div>`;
+    let empty = 0;
     for (const file of list) {
       const kind = kindOf(file);
       if (!kind) continue;
+      // iOS sometimes hands over empty copies when a big batch is picked off the SD card.
+      if (!file.size) { empty++; continue; }
       const key = fileKey(file);
       if (ledger.has(key)) { skippedCount++; continue; }
       if (have.has(key)) continue;
@@ -454,12 +457,17 @@
       const taken = await takenAt(file, kind);
       picked.push({ file, kind, key, source, taken, today: sameDay(taken, now) || taken > now });
     }
+    const w = $("#empty-warn");
+    if (empty) {
+      w.textContent = `✗ The iPhone handed over ${empty} empty file${empty === 1 ? "" : "s"} (0 bytes), so ${empty === 1 ? "it was" : "they were"} left out. Pick ${empty === 1 ? "it" : "them"} again in smaller batches of about 20.`;
+      w.hidden = false;
+    } else w.hidden = true;
     renderPicked();
   }
   $("#card-files").addEventListener("change", async (e) => { const f = [...e.target.files]; e.target.value = ""; await addFiles(f, "card"); });
   $("#roll-files").addEventListener("change", async (e) => { const f = [...e.target.files]; e.target.value = ""; await addFiles(f, "roll"); });
   $("#include-older").addEventListener("change", () => renderPicked());
-  $("#clear-picked").addEventListener("click", () => { picked = []; skippedCount = 0; $("#include-older").checked = false; renderPicked(); });
+  $("#clear-picked").addEventListener("click", () => { picked = []; skippedCount = 0; $("#empty-warn").hidden = true; $("#include-older").checked = false; renderPicked(); });
 
   function renderPicked() {
     const send = toSend();
