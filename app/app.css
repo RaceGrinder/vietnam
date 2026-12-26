@@ -105,3 +105,4 @@ form .big { margin-top: 8px; }
 .inbox video { display: block; width: 100%; max-height: 70vh; border-radius: 12px; background: #000; }
 .inbox iframe { display: block; width: 100%; aspect-ratio: 9 / 16; max-height: 70vh; border: 0; border-radius: 12px; background: #000; }
 #inbox-sub.todo { color: var(--accent); }
+#inbox-on.good { color: var(--ok); } #inbox-on.bad { color: var(--bad); }

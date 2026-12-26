@@ -822,7 +822,10 @@
     renderInbox();
     $("#inbox-msg").textContent = "Videos Molly sends from her page show up here.";
     if (hasRead()) listInbox(false).catch((e) => { $("#inbox-msg").textContent = "✗ " + e.message; });
-    if (configured() && cfg.meEmail) ensureInbox().catch(() => {});
+    if (!configured() || !cfg.meEmail) { $("#inbox-on").textContent = "✗ Molly's send button is off: finish Setup (including Your Gmail) first."; $("#inbox-on").className = "small bad"; return; }
+    $("#inbox-on").textContent = "Turning on Molly's send button…"; $("#inbox-on").className = "small muted";
+    ensureInbox().then(() => { $("#inbox-on").textContent = "✓ Molly's page has its Send Race a video button. She may need to reload it."; $("#inbox-on").className = "small good"; })
+      .catch((e) => { $("#inbox-on").textContent = "✗ Couldn't turn on Molly's send button: " + (e.name === "OperationError" ? "Molly's page password in Setup doesn't match her page" : e.message); $("#inbox-on").className = "small bad"; });
   }
   $("#inbox-load").addEventListener("click", () => {
     if (!configured()) { show("setup"); $("#setup-msg").textContent = "Fill this in first."; return; }
