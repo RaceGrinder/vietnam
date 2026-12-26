@@ -39,6 +39,22 @@
   .player iframe { display: block; width: 100%; aspect-ratio: 9 / 16; max-height: 80vh; border: 0; }
   .player.landscape iframe { aspect-ratio: 16 / 9; }
   .empty { color: var(--dim); text-align: center; padding: 40px 0; }
+  .bar span { display: flex; gap: 8px; }
+  .bar #send-open { color: var(--text); border-color: var(--accent); }
+
+  .send { max-width: 720px; margin: 0 auto; padding: 20px 16px 0; }
+  .send-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+  .send-card h2 { margin: 0; font-size: 18px; font-weight: 650; }
+  .small { font-size: 13px; }
+  .dim { color: var(--dim); }
+  .pick { position: relative; display: block; padding: 14px; border-radius: 12px; border: 1px dashed var(--line); text-align: center; color: var(--text); cursor: pointer; }
+  .pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  #send-preview { width: 100%; max-height: 55vh; border-radius: 12px; background: #000; }
+  .go { padding: 14px; border-radius: 12px; border: 0; background: var(--text); color: var(--bg); font: 600 15px var(--sans); cursor: pointer; }
+  .go:disabled { opacity: .35; cursor: default; }
+  .prog { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .prog div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .ok { color: #4ade80; } .bad { color: #f87171; } .warn { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -54,7 +70,20 @@
 </section>
 
 <main id="feed" hidden>
-  <div class="bar"><b>Molly</b><button id="lock">Lock</button></div>
+  <div class="bar"><b>Molly</b><span><button id="send-open" hidden>Send Race a video</button><button id="lock">Lock</button></span></div>
+  <section class="send" id="send" hidden>
+    <div class="send-card">
+      <h2>Send Race a video</h2>
+      <p class="small dim" style="margin:0">Up to 2 minutes. For a longer one, trim it in Photos first (Edit, then drag the ends of the timeline).</p>
+      <label class="pick"><span id="send-pick">Record or choose a video</span><input id="send-file" type="file" accept="video/*"></label>
+      <video id="send-preview" playsinline controls muted hidden></video>
+      <p class="small" id="send-len" style="margin:0"></p>
+      <button class="go" id="send-go" disabled>Send</button>
+      <div class="prog" id="send-prog" hidden><div id="send-bar"></div></div>
+      <p class="small" id="send-msg" style="margin:0"></p>
+      <p class="small dim" style="margin:0">The first time, Google asks you to sign in. The video goes to your own Google Drive and is shared only with Race.</p>
+    </div>
+  </section>
   <div class="list" id="clips"></div>
 </main>
 
@@ -112,6 +141,177 @@
     wireFallbacks();
   }
 
+  // ---------- sending Race a video ----------
+  // The video goes to Molly's own Google Drive (folder "Videos for Race", made by this page),
+  // then is shared with Race's Google account. Roadbook lists it on his phone.
+  const CAP = 120;                                   // hard cap: 2 minutes
+  const SCOPE = "https://www.googleapis.com/auth/drive.file";
+  const CHUNK = 8 * 1024 * 1024;
+  let inbox = null, clip = null, tok = null, tokExp = 0;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const mb = (n) => n < 1e9 ? `${Math.max(1, Math.round(n / 1e6))} MB` : `${(n / 1e9).toFixed(1)} GB`;
+  const mmss = (d) => { const s = Math.round(d); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  function msg(text, cls) { $("#send-msg").textContent = text; $("#send-msg").className = "small " + (cls || "dim"); }
+
+  function loadGIS() {
+    if (document.getElementById("gis")) return;
+    const s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.id = "gis";
+    document.head.appendChild(s);
+  }
+  function getToken() {
+    return new Promise((resolve, reject) => {
+      if (tok && Date.now() < tokExp - 120000) return resolve(tok);
+      if (!window.google?.accounts?.oauth2) return reject(new Error("Google sign-in didn't load. Check the connection and reload the page."));
+      google.accounts.oauth2.initTokenClient({
+        client_id: inbox.clientId, scope: SCOPE,
+        callback: (r) => {
+          if (r.error) return reject(new Error("Google sign-in: " + r.error));
+          tok = r.access_token; tokExp = Date.now() + (r.expires_in || 3600) * 1000; resolve(tok);
+        },
+        error_callback: (e) => reject(new Error(
+          e?.type === "popup_failed_to_open" ? "The Google sign-in window was blocked. Allow pop-ups for this site and tap Send again."
+          : e?.type === "popup_closed" ? "The sign-in window closed before it finished. Tap Send again."
+          : "Google sign-in " + (e?.type || "failed"))),
+      }).requestAccessToken({ prompt: "" });
+    });
+  }
+
+  async function api(method, url, body) {
+    for (let i = 0; ; i++) {
+      let r;
+      try {
+        r = await fetch(url, { method, headers: { Authorization: "Bearer " + tok, ...(body ? { "Content-Type": "application/json" } : {}) },
+          body: body ? JSON.stringify(body) : undefined });
+      } catch (e) { if (i < 3) { await sleep(2000 * 2 ** i); continue; } throw new Error("Couldn't reach Google Drive. Check the connection."); }
+      if ((r.status >= 500 || r.status === 429) && i < 3) { await sleep(2000 * 2 ** i); continue; }
+      if (r.status === 401) { tok = null; throw new Error("Google sign-in expired. Tap Send again."); }
+      if (!r.ok) throw Object.assign(new Error(`Drive ${r.status}: ${(await r.text()).slice(0, 160)}`), { status: r.status });
+      return r.json();
+    }
+  }
+  async function folderId(fresh) {
+    const KEY = "roadbook.molly.folder";
+    if (!fresh) { const c = lsGet(KEY, null); if (c) return c; }
+    const q = "mimeType='application/vnd.google-apps.folder' and trashed=false and name='Videos for Race' and 'root' in parents";
+    const list = await api("GET", "https://www.googleapis.com/drive/v3/files?fields=files(id)&q=" + encodeURIComponent(q));
+    const id = list.files?.[0]?.id || (await api("POST", "https://www.googleapis.com/drive/v3/files?fields=id",
+      { name: "Videos for Race", mimeType: "application/vnd.google-apps.folder", parents: ["root"] })).id;
+    lsSet(KEY, id);
+    return id;
+  }
+  async function startSession(file, parent) {
+    const recorded = new Date(file.lastModified);
+    const stamp = recorded.toLocaleDateString("en-CA", { timeZone: TZ });
+    const r = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,size", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json; charset=UTF-8",
+        "X-Upload-Content-Type": file.type || "video/quicktime", "X-Upload-Content-Length": String(file.size) },
+      body: JSON.stringify({ name: `${stamp} for Race ${file.name}`, parents: [parent],
+        description: `Recorded ${recorded.toISOString()}`, appProperties: { roadbook: "toRace", recorded: recorded.toISOString(), duration: String(Math.round(clip.duration)) } }),
+    });
+    const loc = r.headers.get("Location");
+    if (!r.ok || !loc) throw Object.assign(new Error(`Drive couldn't start the upload (${r.status})`), { status: r.status });
+    return loc;
+  }
+  async function where(session, size) {
+    const r = await fetch(session, { method: "PUT", headers: { "Content-Range": `bytes */${size}` } });
+    if (r.ok) return { done: await r.json() };
+    if (r.status === 308) { const g = r.headers.get("Range"); return { offset: g ? parseInt(g.split("-").pop(), 10) + 1 : 0 }; }
+    throw new Error("The upload expired. Tap Send again.");
+  }
+  async function sendBytes(file, session, onBytes) {
+    let offset = 0, tries = 0;
+    while (true) {
+      const end = Math.min(offset + CHUNK, file.size);
+      let r;
+      try {
+        r = await fetch(session, { method: "PUT", headers: { "Content-Range": `bytes ${offset}-${end - 1}/${file.size}` }, body: file.slice(offset, end) });
+        if (r.status >= 500 || r.status === 429) throw new TypeError("busy");
+      } catch (e) {
+        if (!(e instanceof TypeError) || ++tries > 10) throw new Error("The connection kept dropping. Tap Send again on better Wi-Fi.");
+        msg(`Connection hiccup, retrying (${tries})…`, "warn");
+        await sleep(Math.min(60, 2 ** tries) * 1000);
+        const st = await where(session, file.size).catch(() => ({ offset }));
+        if (st.done) return st.done;
+        offset = st.offset; continue;
+      }
+      if (r.ok) { onBytes(file.size); return r.json(); }
+      if (r.status !== 308) throw new Error(`Drive ${r.status}: ${(await r.text()).slice(0, 160)}`);
+      const g = r.headers.get("Range");
+      offset = g ? parseInt(g.split("-").pop(), 10) + 1 : end;
+      tries = 0; onBytes(offset);
+    }
+  }
+
+  function lengthOf(file) {
+    return new Promise((res) => {
+      const v = document.createElement("video");
+      const done = (d) => { clearTimeout(t); URL.revokeObjectURL(v.src); res(d); };
+      const t = setTimeout(() => done(null), 15000);
+      v.preload = "metadata"; v.muted = true;
+      v.onloadedmetadata = () => done(isFinite(v.duration) ? v.duration : null);
+      v.onerror = () => done(null);
+      v.src = URL.createObjectURL(file);
+    });
+  }
+
+  $("#send-open").addEventListener("click", () => {
+    const s = $("#send"); s.hidden = !s.hidden;
+    if (!s.hidden) s.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("#send-file").addEventListener("change", async (e) => {
+    const file = e.target.files[0]; e.target.value = "";
+    if (!file) return;
+    clip = { file, duration: null };
+    const p = $("#send-preview");
+    p.src = URL.createObjectURL(file); p.hidden = false;
+    $("#send-pick").textContent = "Choose a different video";
+    $("#send-go").disabled = true; $("#send-prog").hidden = true; msg("");
+    $("#send-len").textContent = "Checking length…"; $("#send-len").className = "small dim";
+    const d = await lengthOf(file);
+    if (clip?.file !== file) return;
+    clip.duration = d;
+    const sent = lsGet("roadbook.molly.sent", []);
+    if (d == null) { $("#send-len").textContent = "Couldn't read how long this video is, so it can't be sent. Save it again from Photos and try that copy."; $("#send-len").className = "small bad"; return; }
+    if (Math.round(d) > CAP) { $("#send-len").textContent = `${mmss(d)} long. The limit is 2:00, so trim it in Photos first, then choose it again.`; $("#send-len").className = "small bad"; return; }
+    if (sent.includes(`${file.name}|${file.size}`)) { $("#send-len").textContent = `${mmss(d)} · ${mb(file.size)}. You already sent this one.`; $("#send-len").className = "small warn"; return; }
+    $("#send-len").textContent = `${mmss(d)} · ${mb(file.size)}`; $("#send-len").className = "small dim";
+    $("#send-go").disabled = false;
+  });
+  $("#send-go").addEventListener("click", () => {
+    if (!clip || !inbox || clip.duration == null || Math.round(clip.duration) > CAP) return;
+    const c = clip;
+    const tokenP = getToken();                       // has to start inside the tap (Google pop-up)
+    $("#send-go").disabled = true; $("#send-prog").hidden = false; $("#send-bar").style.width = "0%";
+    msg("Signing in to Google…");
+    sendRun(tokenP, c).catch((e) => { msg("✗ " + e.message, "bad"); $("#send-go").disabled = false; });
+  });
+  async function sendRun(tokenP, c) {
+    await tokenP;
+    msg("Getting ready…");
+    let parent = await folderId(false), session;
+    try { session = await startSession(c.file, parent); }
+    catch (e) { if (e.status !== 404) throw e; parent = await folderId(true); session = await startSession(c.file, parent); }
+    const keep = $("#send-prog");
+    const df = await sendBytes(c.file, session, (b) => {
+      $("#send-bar").style.width = `${((b / c.file.size) * 100).toFixed(1)}%`;
+      msg(`Sending… ${mb(b)} of ${mb(c.file.size)}. Keep this page open.`);
+    });
+    msg("Sharing with Race…");
+    await api("POST", `https://www.googleapis.com/drive/v3/files/${df.id}/permissions?sendNotificationEmail=false&fields=id`,
+      { role: "reader", type: "user", emailAddress: inbox.to });
+    await api("POST", `https://www.googleapis.com/drive/v3/files/${df.id}/permissions?fields=id`, { role: "reader", type: "anyone" });
+    const sent = lsGet("roadbook.molly.sent", []); sent.push(`${c.file.name}|${c.file.size}`); lsSet("roadbook.molly.sent", sent.slice(-200));
+    keep.hidden = true;
+    msg("✓ Sent. Race will see it next time he opens Roadbook.", "ok");
+    clip = null;
+    $("#send-preview").hidden = true; $("#send-preview").removeAttribute("src");
+    $("#send-len").textContent = ""; $("#send-pick").textContent = "Record or choose another video";
+  }
+
   async function open(password, remember) {
     $("#err").textContent = "";
     let text;
@@ -123,6 +323,9 @@
       catch { $("#err").textContent = "Wrong password."; return; }
     }
     try { remember ? localStorage.setItem(STORE, password) : localStorage.removeItem(STORE); } catch {}
+    inbox = feed.inbox && feed.inbox.clientId && feed.inbox.to ? feed.inbox : null;
+    $("#send-open").hidden = !inbox;
+    if (inbox) loadGIS();
     render(feed);
     $("#gate").hidden = true;
     $("#feed").hidden = false;

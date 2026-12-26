@@ -17,7 +17,9 @@
     set(k, v) { try { localStorage.setItem("rb." + k, JSON.stringify(v)); } catch {} },
     del(k) { try { localStorage.removeItem("rb." + k); } catch {} },
   };
-  const DEFAULTS = { clientId: "", folder: "Vietnam Trip", ghOwner: "", ghRepo: "", ghBranch: "main", ghToken: "", mollyPw: "" };
+  const DEFAULTS = { clientId: "", folder: "Vietnam Trip", ghOwner: "", ghRepo: "", ghBranch: "main", ghToken: "", mollyPw: "", meEmail: "racejgrinder@gmail.com" };
+  const READ_SCOPE = "https://www.googleapis.com/auth/drive.readonly";   // only for listing videos Molly shared
+  const CAP = 120;                                                       // hard cap on Molly videos, both ways: 2 minutes
   let cfg = { ...DEFAULTS, ...store.get("cfg", {}) };
 
   const $ = (s) => document.querySelector(s);
@@ -59,6 +61,7 @@
     if (id === "setup") fillSetup();
     if (id === "net") runChecks();
     if (id === "upload") renderPicked();
+    if (id === "inbox") openInbox();
   }
   document.addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]");
@@ -77,6 +80,10 @@
     $("#st-molly").textContent = sent ? "✓ Molly video sent today" : "○ Molly video not sent today";
     $("#st-molly").className = sent ? "good" : "todo";
     if (!configured()) { $("#st-last").textContent = "Setup not finished"; $("#st-last").className = "todo"; }
+    const fresh = newFromMolly();
+    $("#inbox-sub").textContent = fresh ? `${fresh} new video${fresh === 1 ? "" : "s"}` : "Videos she sent you";
+    $("#inbox-sub").className = fresh ? "todo" : "";
+    if (hasRead()) listInbox(true).then(() => { const n = newFromMolly(); if (n) { $("#inbox-sub").textContent = `${n} new video${n === 1 ? "" : "s"}`; $("#inbox-sub").className = "todo"; } }).catch(() => {});
     quickNet();
     warmLocation();
   }
@@ -99,6 +106,7 @@
     store.set("cfg", cfg);
     $("#setup-msg").textContent = !/\.apps\.googleusercontent\.com$/.test(cfg.clientId) ? "Saved, but the client ID should end in .apps.googleusercontent.com"
       : configured() ? "Saved ✓" : "Saved, but something's still missing.";
+    if (configured() && cfg.meEmail) ensureInbox().catch(() => {});
   });
   $("#test-github").addEventListener("click", async () => {
     $("#setup-form").requestSubmit();
@@ -110,19 +118,23 @@
 
   // ---------- Google sign-in (popup; must start from a tap) ----------
   const saved = store.get("tok", null);
-  let token = saved && saved.t || null, tokenExp = saved && saved.e || 0;
-  const dropToken = () => { token = null; tokenExp = 0; store.del("tok"); };
-  function getToken() {
+  let token = saved && saved.t || null, tokenExp = saved && saved.e || 0, tokenRead = !!(saved && saved.r);
+  const dropToken = () => { token = null; tokenExp = 0; tokenRead = false; store.del("tok"); };
+  const hasRead = () => !!(token && tokenRead && Date.now() < tokenExp - 120000);
+  // withRead: also ask for read access, so Roadbook can list the videos Molly shared with you.
+  function getToken(withRead) {
     return new Promise((resolve, reject) => {
-      if (token && Date.now() < tokenExp - 120000) return resolve(token);
+      if (token && Date.now() < tokenExp - 120000 && (!withRead || tokenRead)) return resolve(token);
       if (!window.google?.accounts?.oauth2) return reject(new Error("Google sign-in didn't load. Check Wi-Fi and reload."));
       const client = google.accounts.oauth2.initTokenClient({
         client_id: cfg.clientId,
-        scope: DRIVE_SCOPE,
+        scope: withRead || tokenRead ? `${DRIVE_SCOPE} ${READ_SCOPE}` : DRIVE_SCOPE,
         callback: (r) => {
           if (r.error) return reject(new Error("Google: " + r.error));
           token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000;
-          store.set("tok", { t: token, e: tokenExp });      // reused for the hour, so fewer sign-in pop-ups
+          tokenRead = google.accounts.oauth2.hasGrantedAllScopes(r, READ_SCOPE);
+          if (withRead && !tokenRead) return reject(new Error("Google didn't give read access. Tap again and tick the box to let Roadbook see your Google Drive files"));
+          store.set("tok", { t: token, e: tokenExp, r: tokenRead });      // reused for the hour, so fewer sign-in pop-ups
           resolve(token);
         },
         error_callback: (e) => reject(new Error(
@@ -274,6 +286,7 @@
       for (let attempt = 0; attempt < 3; attempt++) {
         const cur = await gh.get(path);
         const next = await transform(cur ? cur.text : null);
+        if (next == null) return;                      // nothing to change
         const r = await fetchR(gh.url(path), {
           method: "PUT",
           headers: { ...gh.headers(), "Content-Type": "application/json" },
@@ -693,23 +706,36 @@
     $("#molly-preview").hidden = false;
     $("#molly-pick-label").textContent = "Choose a different video";
     $("#molly-size").textContent = gb(file.size);
-    $("#molly-len").textContent = "";
+    $("#molly-send").disabled = true;
+    $("#molly-len").textContent = "Checking length…"; $("#molly-len").className = "small muted";
+    const clip = mollyClip;
     const setLen = (d) => {
-      mollyClip.duration = d;
+      if (mollyClip !== clip || clip.duration != null) return;
+      clip.duration = d;
       const s = Math.round(d);
       const txt = s < 60 ? `${s} seconds` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-      $("#molly-len").textContent = s > 75 ? `${txt}. That's more than a minute, but it'll still send.` : txt;
-      $("#molly-len").className = "small " + (s > 75 ? "warn" : "muted");
+      const over = s > CAP;
+      $("#molly-len").textContent = over ? `${txt}. Over the 2:00 limit, so it can't be sent. Trim it in Photos (Edit, drag the ends) and choose it again.` : txt;
+      $("#molly-len").className = "small " + (over ? "bad" : "muted");
+      $("#molly-send").disabled = over;
+    };
+    const cantRead = () => {
+      if (mollyClip !== clip || clip.duration != null) return;
+      $("#molly-len").textContent = "Couldn't read how long this video is, so it can't be sent. Trim or re-save it in Photos and try that copy.";
+      $("#molly-len").className = "small bad";
     };
     v.onloadedmetadata = () => { if (isFinite(v.duration)) setLen(v.duration); };
     if (/\.avi$/i.test(file.name)) {          // Safari can't preview AVI; read the length from the header instead
-      probeVideo(file).then((p) => { if (p.duration) setLen(p.duration); if (p.thumb) v.poster = p.thumb; });
+      probeVideo(file).then((p) => { if (p.duration) setLen(p.duration); else cantRead(); if (p.thumb) v.poster = p.thumb; }).catch(cantRead);
+    } else {
+      v.onerror = cantRead;
+      setTimeout(cantRead, 15000);
     }
   });
 
   $("#molly-send").addEventListener("click", () => {
     if (!configured()) { show("setup"); $("#setup-msg").textContent = "Fill this in first."; return; }
-    if (!mollyClip) return;
+    if (!mollyClip || mollyClip.duration == null || Math.round(mollyClip.duration) > CAP) return;
     const tokenP = getToken();
     beginRun("Signing in to Google…");
     mollyRun(tokenP, mollyClip).catch((e) => { log("✗ " + e.message, "bad"); endRun("Didn't send", null); });
@@ -729,6 +755,7 @@
       const feed = text ? await open_(text, cfg.mollyPw) : { clips: [] };
       feed.clips = (feed.clips || []).concat([{ id: df.id, recorded: new Date(clip.file.lastModified).toISOString(),
         duration: clip.duration, place, lat: loc?.lat ?? null, lon: loc?.lon ?? null }]);
+      if (cfg.meEmail) feed.inbox = inboxInfo();
       return seal(feed, cfg.mollyPw);
     }).catch((e) => { throw new Error(e.name === "OperationError" ? "Molly's page password doesn't match the one used before" : e.message); });
     store.set("mollyDay", todayVN());
@@ -738,6 +765,73 @@
     $("#molly-pick-label").textContent = "Record or choose video";
     endRun("Sent", null);
   }
+
+  // ---------- videos from Molly ----------
+  // Molly's page uploads to her own Google Drive and shares each video with cfg.meEmail.
+  // Her page learns where to send (client ID + your Gmail) from the encrypted feed.
+  const inboxInfo = () => ({ clientId: cfg.clientId, to: cfg.meEmail });
+  async function ensureInbox() {
+    await gh.update("data/molly.enc.json", "Update", async (text) => {
+      const feed = text ? await open_(text, cfg.mollyPw) : { clips: [] };
+      const want = inboxInfo();
+      if (feed.inbox && feed.inbox.clientId === want.clientId && feed.inbox.to === want.to) return null;
+      feed.inbox = want;
+      return seal(feed, cfg.mollyPw);
+    });
+  }
+  let inboxFiles = store.get("inboxFiles", []);   // [{id, name, created, recorded, duration, who}]
+  const newFromMolly = () => { const seen = store.get("inboxSeen", ""); return inboxFiles.filter((f) => f.created > seen).length; };
+  async function listInbox(quiet) {
+    const q = "sharedWithMe and trashed=false and appProperties has { key='roadbook' and value='toRace' }";
+    const fields = "files(id,name,createdTime,appProperties,videoMediaMetadata(durationMillis),owners(displayName))";
+    const r = await fetchR("https://www.googleapis.com/drive/v3/files?pageSize=200&orderBy=createdTime%20desc&fields=" + encodeURIComponent(fields) + "&q=" + encodeURIComponent(q),
+      { headers: { Authorization: "Bearer " + token } }, "Drive");
+    if (r.status === 401) { dropToken(); throw new Error("Google sign-in expired. Tap Check for videos"); }
+    if (!r.ok) throw new Error(`Drive ${r.status}: ${(await r.text()).slice(0, 160)}`);
+    const j = await r.json();
+    inboxFiles = (j.files || []).map((f) => ({
+      id: f.id, name: f.name, created: f.createdTime,
+      recorded: f.appProperties?.recorded || f.createdTime,
+      duration: f.videoMediaMetadata?.durationMillis ? f.videoMediaMetadata.durationMillis / 1000 : +f.appProperties?.duration || null,
+      who: f.owners?.[0]?.displayName || "Molly",
+    }));
+    store.set("inboxFiles", inboxFiles);
+    if (!quiet) renderInbox();
+  }
+  function renderInbox() {
+    const box = $("#inbox-list");
+    const seen = store.get("inboxSeen", "");
+    const key = (window.ROADBOOK || {}).driveApiKey || "";
+    if (!inboxFiles.length) { box.innerHTML = `<p class="muted small">Nothing yet.</p>`; return; }
+    box.innerHTML = inboxFiles.map((f) => {
+      const t = new Date(f.recorded);
+      const when = t.toLocaleString("en-US", { timeZone: TZ, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      const len = f.duration ? `${Math.floor(Math.round(f.duration) / 60)}:${String(Math.round(f.duration) % 60).padStart(2, "0")}` : "";
+      const id = encodeURIComponent(f.id);
+      const player = key
+        ? `<video controls playsinline preload="metadata" data-id="${id}" src="https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${encodeURIComponent(key)}"></video>`
+        : `<iframe src="https://drive.google.com/file/d/${id}/preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+      return `<article><div class="clip-head"><b>${esc(when)}${f.created > seen ? `<span class="new">NEW</span>` : ""}</b><span>${esc(len)}</span></div>${player}</article>`;
+    }).join("");
+    box.querySelectorAll("video").forEach((v) => v.addEventListener("error", () => {
+      v.outerHTML = `<iframe src="https://drive.google.com/file/d/${v.dataset.id}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+    }, { once: true }));
+    if (inboxFiles[0]) store.set("inboxSeen", inboxFiles[0].created);
+  }
+  function openInbox() {
+    renderInbox();
+    $("#inbox-msg").textContent = "Videos Molly sends from her page show up here.";
+    if (hasRead()) listInbox(false).catch((e) => { $("#inbox-msg").textContent = "✗ " + e.message; });
+    if (configured() && cfg.meEmail) ensureInbox().catch(() => {});
+  }
+  $("#inbox-load").addEventListener("click", () => {
+    if (!configured()) { show("setup"); $("#setup-msg").textContent = "Fill this in first."; return; }
+    const tokenP = getToken(true);                 // inside the tap: Google pop-up
+    $("#inbox-msg").textContent = "Checking…";
+    tokenP.then(() => listInbox(false)).then(() => {
+      $("#inbox-msg").textContent = inboxFiles.length ? `${inboxFiles.length} video${inboxFiles.length === 1 ? "" : "s"} from Molly.` : "Nothing from Molly yet.";
+    }).catch((e) => { $("#inbox-msg").textContent = "✗ " + e.message; });
+  });
 
   show("home");
 })();

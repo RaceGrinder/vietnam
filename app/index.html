@@ -20,7 +20,8 @@
   </ul>
   <div class="stack">
     <button class="big primary" data-go="upload"><span>Upload today</span><small>SD card + camera roll → trip page</small></button>
-    <button class="big" data-go="molly"><span>Molly video</span><small>Goes to her page only</small></button>
+    <button class="big" data-go="molly"><span>Molly video</span><small>Goes to her page only · up to 2 min</small></button>
+    <button class="big" data-go="inbox"><span>From Molly</span><small id="inbox-sub">Videos she sent you</small></button>
     <button class="big" id="checkin-only"><span>Check in</span><small>Location only</small></button>
     <button class="big" data-go="net"><span>Connection</span><small>Wi-Fi &amp; eSIM</small></button>
   </div>
@@ -31,14 +32,23 @@
   <button class="back" data-go="home">‹ Back</button>
   <h2>Molly video</h2>
   <p class="muted small">Record now or pick a clip. Only visible on her page.</p>
-  <label class="big file"><span id="molly-pick-label">Record or choose video</span><small>~1 minute</small>
+  <label class="big file"><span id="molly-pick-label">Record or choose video</span><small>Up to 2 minutes</small>
     <input id="molly-file" type="file" accept="video/*,.avi,.AVI,.mov,.MOV,.mp4">
   </label>
   <div id="molly-preview" hidden>
     <video id="molly-video" playsinline controls muted></video>
     <p id="molly-len" class="small"></p>
-    <button class="big" id="molly-send"><span>Send</span><small id="molly-size"></small></button>
+    <button class="big" id="molly-send" disabled><span>Send</span><small id="molly-size"></small></button>
   </div>
+</section>
+
+<!-- FROM MOLLY -->
+<section id="v-inbox" class="view" hidden>
+  <button class="back" data-go="home">‹ Back</button>
+  <h2>From Molly</h2>
+  <p class="muted small" id="inbox-msg">Videos Molly sends from her page show up here.</p>
+  <button class="big" id="inbox-load"><span>Check for videos</span><small>Signs in to Google if needed</small></button>
+  <div class="inbox" id="inbox-list"></div>
 </section>
 
 <!-- UPLOAD -->
@@ -128,6 +138,7 @@
     </fieldset>
     <fieldset><legend>Molly's page</legend>
       <label class="field">Password (6+ characters, don't change it later)<input name="mollyPw" type="password"></label>
+      <label class="field">Your Gmail <small>(Molly's videos are shared to it)</small><input name="meEmail" type="email" autocapitalize="off"></label>
     </fieldset>
     <button class="big" type="submit"><span>Save</span></button>
     <button class="big ghost" type="button" id="test-github"><span>Test GitHub</span></button>
@@ -137,6 +148,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/spark-md5/3.0.2/spark-md5.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
+<script src="../config.js"></script>
 <script src="../assets/place.js"></script>
 <script src="app.js"></script>
 </body>
