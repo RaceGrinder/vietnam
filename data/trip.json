@@ -846,7 +846,137 @@
       "place": "Da Lat, Lâm Đồng",
       "note": null,
       "photos": []
+    },
+    {
+      "id": "60bdfcfd-746b-4694-9d7f-3a648a697705",
+      "time": "2026-12-27T07:41:07.152Z",
+      "lat": 12.36,
+      "lon": 109.2,
+      "place": "Nha Trang, Khánh Hòa",
+      "note": "Cloud",
+      "photos": [
+        {
+          "id": "1fVwXXAS82qkXLLwFc4P7Aogl9lwiYkar",
+          "taken": "2026-12-27T03:24:56.000Z"
+        },
+        {
+          "id": "1-vxi7Adc8sxVA3mjkTOJ2bYCmuVDyXTn",
+          "taken": "2026-12-27T00:54:01.000Z"
+        },
+        {
+          "id": "1uGSo4-Np1B9mxAuXPdsAy3-Xkn2-4qxP",
+          "taken": "2026-12-27T03:05:11.000Z"
+        },
+        {
+          "id": "1HA9OAF7TTVEhu5_ObBQIZhy1Ubj-z_Kt",
+          "taken": "2026-12-27T02:48:30.000Z"
+        },
+        {
+          "id": "1J1PEKOBHQu5ssazKsQpG74M7-i2iI2_5",
+          "taken": "2026-12-27T03:24:59.000Z"
+        },
+        {
+          "id": "1cBsjYEO1IFc4LtKEmmUofMXiE2gflXU3",
+          "taken": "2026-12-27T02:48:17.000Z"
+        },
+        {
+          "id": "1dpaQj8mRRXaMnqPU-sUDna7Y9isA83N2",
+          "taken": "2026-12-27T03:25:18.000Z"
+        },
+        {
+          "id": "1g9AlUBdUnDTen-o6XV4Tp_SmhYmFa3PG",
+          "taken": "2026-12-27T03:05:29.000Z"
+        },
+        {
+          "id": "1Vcve-qbufao0OyeImD5cEYkORcfeI4sj",
+          "taken": "2026-12-27T02:48:10.000Z"
+        },
+        {
+          "id": "1FTzNbGkGEl1-ZXR5i4FJKPD5sVy6-cvB",
+          "taken": "2026-12-27T02:15:25.000Z"
+        },
+        {
+          "id": "19lLIkBTT8ULsiGKzIiFE8yi-hdiBOcya",
+          "taken": "2026-12-27T02:12:56.000Z"
+        },
+        {
+          "id": "17DJ59NVDnu2i1ojVJatXgIv8G5NjHGXk",
+          "taken": "2026-12-27T03:25:04.000Z"
+        },
+        {
+          "id": "1cepAdlpmxakktynF0hU5FXowTWIYdPke",
+          "taken": "2026-12-27T02:14:09.000Z"
+        },
+        {
+          "id": "1lwyv7R-SqW83gXCerkFnynXb7-3SApe4",
+          "taken": "2026-12-27T03:05:45.000Z"
+        },
+        {
+          "id": "1byUqmZEL6C7T6bQOhWHTB5wRqr7u8_cy",
+          "taken": "2026-12-27T02:12:59.000Z"
+        },
+        {
+          "id": "1CReauqG9tA0QtifiUM9I0P14EBHz1l7D",
+          "taken": "2026-12-27T02:13:59.000Z"
+        },
+        {
+          "id": "1NJ1YxTAGFGSmjMX-69TLm1oD1k4kqhxo",
+          "taken": "2026-12-27T03:25:13.000Z"
+        },
+        {
+          "id": "1i8W_EWj_9uy5_YUdeRtG-1bidcVIX7s1",
+          "taken": "2026-12-27T02:13:12.000Z"
+        },
+        {
+          "id": "1J0bfj9zmhwubHJpDEGXJZaIHUcj15Ko3",
+          "taken": "2026-12-27T02:13:40.000Z"
+        },
+        {
+          "id": "1wQp_4wq8zBI5uMczOnjPBssE5ZgE3pO5",
+          "taken": "2026-12-27T02:49:44.000Z"
+        },
+        {
+          "id": "1ulFGhxxIwZ3E4Bo9q15oVtuUyQEIc_-T",
+          "taken": "2026-12-27T02:13:15.000Z"
+        },
+        {
+          "id": "1ivXYZ_S4xgIOBbIGasP5LF5-V-30GxGE",
+          "taken": "2026-12-27T02:49:17.000Z"
+        },
+        {
+          "id": "13ryz1FlZmChDOlx043XxlBsg1obpcQfl",
+          "taken": "2026-12-27T02:15:41.000Z"
+        },
+        {
+          "id": "1QWKt2bvSpkv_LybEb61ItYKaAL8uWVox",
+          "taken": "2026-12-27T02:15:37.000Z"
+        },
+        {
+          "id": "1ZGzubeRpos4eSeH2r8obrgnQg-RCg_zW",
+          "taken": "2026-12-27T02:48:35.000Z"
+        },
+        {
+          "id": "1OmYP1Be61JuHclRzvNkzb7-r2Gipt21-",
+          "taken": "2026-12-27T02:13:45.000Z"
+        },
+        {
+          "id": "1ncTYMjfFoIA06zRinv7FzX-0DvspysUc",
+          "taken": "2026-12-27T02:50:18.000Z"
+        },
+        {
+          "id": "17G_fllicQiSWt2ezb0Bs59LmXOww-4mu",
+          "taken": "2026-12-27T02:15:15.000Z"
+        },
+        {
+          "id": "1VfwFQm51MbTMu9bYcFFgdZl1piu0K5ph",
+          "taken": "2026-12-27T02:13:25.000Z"
+        },
+        {
+          "id": "1K0haRAjXnI2my--K7BayH_LAPep_S7PU",
+          "taken": "2026-12-27T02:49:41.000Z"
+        }
+      ]
     }
   ],
-  "updated": "2026-12-26T01:17:33.316Z"
+  "updated": "2026-12-27T07:41:10.956Z"
 }
