@@ -1281,7 +1281,37 @@
       "place": "Pleiku, Gia Lai",
       "note": null,
       "photos": []
+    },
+    {
+      "id": "55675efc-2a91-4833-8716-b7e4d5f3d4cd",
+      "time": "2026-12-30T01:05:58.926Z",
+      "lat": 13.97,
+      "lon": 108,
+      "place": "Pleiku, Gia Lai",
+      "note": "Cowabunga",
+      "photos": [
+        {
+          "id": "1WHqqoMwVPQJF2Cg-w78K4ZxHAVmKGDGJ",
+          "taken": "2026-12-29T09:57:24.000Z"
+        },
+        {
+          "id": "1vJfkjzzYbinlMvqHbR--Kzg7PYGwo3u7",
+          "taken": "2026-12-29T09:17:10.000Z"
+        },
+        {
+          "id": "16C8AbzB3C0iSbHrf8C-cIayA2tFcBP0t",
+          "taken": "2026-12-29T08:16:56.000Z"
+        },
+        {
+          "id": "1__a1Uqi3FEYNnPpu97QZD9LX2ZkBfQ3A",
+          "taken": "2026-12-29T10:16:17.000Z"
+        },
+        {
+          "id": "1ps-FbD1Q01uqI8cHN8KX0bEWlxmAgvXX",
+          "taken": "2026-12-29T10:16:14.000Z"
+        }
+      ]
     }
   ],
-  "updated": "2026-12-30T01:03:54.454Z"
+  "updated": "2026-12-30T01:06:01.176Z"
 }
