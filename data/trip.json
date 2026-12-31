@@ -1311,7 +1311,177 @@
           "taken": "2026-12-29T10:16:14.000Z"
         }
       ]
+    },
+    {
+      "id": "09cc8110-816e-4961-abf1-7770d24d88ea",
+      "time": "2026-12-31T02:10:38.151Z",
+      "lat": 15.09,
+      "lon": 107.74,
+      "place": "Xã Đăk Pék, Quảng Ngãi",
+      "note": null,
+      "photos": [
+        {
+          "id": "1d2bsvSoRJjtLRHEu3QEphIVrfKSaMk8p",
+          "taken": "2026-12-30T08:56:01.000Z"
+        },
+        {
+          "id": "1eUjvP3c_gDfGpLGsiDomX0waSeBQxYuX",
+          "taken": "2026-12-30T08:51:24.000Z"
+        },
+        {
+          "id": "1BwDQWC_pNk_9am_FElqBedZv8mRH76tH",
+          "taken": "2026-12-30T04:52:21.000Z"
+        },
+        {
+          "id": "1oGZCpddOjvSn3ByE9SakkW-WJwWHs1iN",
+          "taken": "2026-12-30T09:11:11.000Z"
+        },
+        {
+          "id": "1oVj4aOO6np7uhIeAoZ9SuAsLY6yqE9-c",
+          "taken": "2026-12-30T09:02:05.000Z"
+        },
+        {
+          "id": "1NhTQrqrn9xAibJsoOx-AzYi9Y0WH1OJY",
+          "taken": "2026-12-30T04:51:56.000Z"
+        },
+        {
+          "id": "1Qnx-7dGUu63uhMeMD68rWUVee3j6rETI",
+          "taken": "2026-12-30T09:47:59.000Z"
+        },
+        {
+          "id": "1oH8Y3xU4ZA2u8ofOxi-ucm6RzMd9k1jM",
+          "taken": "2026-12-30T08:55:37.000Z"
+        },
+        {
+          "id": "1Y0F0Zs-RarEzd_PZynQiuaObxIXdNZsp",
+          "taken": "2026-12-30T09:19:04.000Z"
+        },
+        {
+          "id": "1xb8DvHFfbCLfj68pYGv2haR1MS6OZBNU",
+          "taken": "2026-12-30T14:15:34.000Z"
+        },
+        {
+          "id": "13Q5BWxyGLdbJsvxzzA4F4V8pW1UZR_--",
+          "taken": "2026-12-30T04:52:01.000Z"
+        },
+        {
+          "id": "12k5Jh76nixq-98UbOm3eMiCIvvluM7Nr",
+          "taken": "2026-12-30T09:18:54.000Z"
+        },
+        {
+          "id": "19JiBE7vRp8S5BkylFCSO8tWombyJXaaH",
+          "taken": "2026-12-30T09:02:12.000Z"
+        },
+        {
+          "id": "1oc9uY0wVcKuIfvw7ZT2zWafKXZVmX5CG",
+          "taken": "2026-12-30T14:46:43.000Z"
+        },
+        {
+          "id": "1GYNHDqPvVJKkrm_cAsO9Aaibtry1yYqQ",
+          "taken": "2026-12-30T09:20:06.000Z"
+        },
+        {
+          "id": "14ZcsF68Ef2GqmjJ_KZw-gFXrSJlDlA6K",
+          "taken": "2026-12-30T08:55:43.000Z"
+        },
+        {
+          "id": "1hcnphi2V9gwX5NSNGa55YLcCohPmvXY-",
+          "taken": "2026-12-30T09:19:00.000Z"
+        },
+        {
+          "id": "1sTNa_iBTVkk9q0QvPI64Gk6lnLdu9FfZ",
+          "taken": "2026-12-30T08:56:20.000Z"
+        },
+        {
+          "id": "1NPS2RGykjhMXb6Fg7odeMC-qZJbS9fv0",
+          "taken": "2026-12-30T08:51:40.000Z"
+        },
+        {
+          "id": "1ro8rlZUDQ-ujO7FtieLM_DaI-p7cM5xH",
+          "taken": "2026-12-30T04:52:07.000Z"
+        },
+        {
+          "id": "13s8GHusEKZsxBJMe0mmzcmh6uDPU3rrR",
+          "taken": "2026-12-30T09:20:11.000Z"
+        },
+        {
+          "id": "1Dah2OcDaZPqk_dvaWz8zDOey57P2Bam9",
+          "taken": "2026-12-30T09:20:03.000Z"
+        },
+        {
+          "id": "12pItmjRGPRa7gPs5NDGevPTsTWa4V0te",
+          "taken": "2026-12-30T09:11:07.000Z"
+        },
+        {
+          "id": "1amsO-6b9HHSw-EnyBVV6p5FvwrDddZ6c",
+          "taken": "2026-12-30T09:48:04.000Z"
+        },
+        {
+          "id": "1aJRZSPuLlut2W9gJzHqdKVuYnuJuV2Zn",
+          "taken": "2026-12-30T14:46:48.000Z"
+        },
+        {
+          "id": "1wSh87kBge1CNzb9t2ZNLR85Rz9wne_T2",
+          "taken": "2026-12-30T08:51:15.000Z"
+        },
+        {
+          "id": "1BLUIpRZsx1TonHvewYBiVB0odPfTnPM-",
+          "taken": "2026-12-30T14:31:59.000Z"
+        },
+        {
+          "id": "107McOjKa-OQePwrjB0BSZjM_t974XLgF",
+          "taken": "2026-12-30T08:51:20.000Z"
+        },
+        {
+          "id": "1RQkp82VgjVpwmQGLklKWWtV9AuqSDBnp",
+          "taken": "2026-12-30T09:48:15.000Z"
+        },
+        {
+          "id": "1kxR-splhgyNVchkJuiu0HMpR5_6GuMOR",
+          "taken": "2026-12-30T08:51:31.000Z"
+        },
+        {
+          "id": "1aTokzTvfOuujuHSHPcQoAz00RsC_XN_C",
+          "taken": "2026-12-30T08:55:48.000Z"
+        },
+        {
+          "id": "1j7QrEFSvVwNcd6kEYSljbD85yk_4uJBR",
+          "taken": "2026-12-30T09:19:17.000Z"
+        },
+        {
+          "id": "1XeCAdNmNfXIQkJt7g6l4xVC-XeLglnbL",
+          "taken": "2026-12-30T09:47:53.000Z"
+        },
+        {
+          "id": "1Q5cUsqNh-1k3bXV9ZcBE66QMAwVwt3Tr",
+          "taken": "2026-12-30T14:46:24.000Z"
+        },
+        {
+          "id": "1oMPs7QkXfFMNUdlpkfff8Et1V-lZH8_Z",
+          "taken": "2026-12-30T14:20:05.000Z"
+        },
+        {
+          "id": "1lwaraoPzsGh5RXs3xX6EU9RMeSqZCtki",
+          "taken": "2026-12-30T14:20:04.000Z"
+        },
+        {
+          "id": "1aLhQmFtcGffZjxGLXUjFtmSpxOjw9vmy",
+          "taken": "2026-12-30T12:09:52.000Z"
+        },
+        {
+          "id": "1ig-va4k3UBvo75vALeO92Gz_qujdvZrT",
+          "taken": "2026-12-30T12:09:50.000Z"
+        },
+        {
+          "id": "1YAdtr6-XlRgTlt4jNwFc62_0pysrRntV",
+          "taken": "2026-12-30T11:55:01.000Z"
+        },
+        {
+          "id": "1jTCIuIGGlv6P0TP0y7LE6vpb1g6l3lEp",
+          "taken": "2026-12-30T09:20:02.000Z"
+        }
+      ]
     }
   ],
-  "updated": "2026-12-30T01:06:01.176Z"
+  "updated": "2026-12-31T02:10:41.523Z"
 }
